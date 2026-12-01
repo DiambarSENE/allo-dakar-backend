@@ -1,0 +1,17 @@
+# Surcharge optionnelle : Keycloak avec la vérification du téléphone par SMS à la création du compte.
+# Usage :  docker compose -f docker-compose.yml -f docker-compose.keycloak-sms.yml up --build
+# Guide complet : KEYCLOAK-2FA.md
+services:
+  keycloak:
+    image: allo-dakar/keycloak-sms:26.0
+    build:
+      context: ./keycloak/sms-otp-spi
+    environment:
+      # Fournisseur SMS utilisé par Keycloak (mêmes noms que le backend). « log » = le code apparaît dans les journaux.
+      SMS_PROVIDER: ${SMS_PROVIDER:-log}
+      SMS_DEFAULT_COUNTRY_CODE: ${SMS_DEFAULT_COUNTRY_CODE:-221}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM: ${TWILIO_FROM:-}
+      ORANGE_SMS_AUTHORIZATION: ${ORANGE_SMS_AUTHORIZATION:-}
+      ORANGE_SMS_SENDER: ${ORANGE_SMS_SENDER:-}
