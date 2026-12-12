@@ -27,7 +27,7 @@
 
         <!-- Vérifier ces versions par rapport au BOM Spring Boot 4.0.x avant build -->
         <springdoc.version>2.8.5</springdoc.version>
-        <testcontainers.version>1.20.4</testcontainers.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>

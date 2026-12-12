@@ -132,7 +132,6 @@ class ReviewServiceImplTest {
         when(reviewRepository.existsByTripIdAndAuthorIdAndTargetUserId(trip.getId(), passengerId, driverUserId))
                 .thenReturn(false);
         when(reviewRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(userRepository.findById(driverUserId)).thenReturn(Optional.of(trip.getDriver().getUser()));
 
         CreateReviewRequest request = new CreateReviewRequest(trip.getId(), booking.getId(), driverUserId, 5, "Excellent conducteur");
 
