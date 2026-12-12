@@ -1,0 +1,182 @@
+/* Allo Dakar - habillage de la page de connexion Keycloak (thème keycloak.v2, PatternFly 5).
+   Vert #00853F, or #FDEF42 / #E0A100, rouge #D62828, fond sable #FAF7F0. */
+
+:root {
+  --ad-green: #00853f;
+  --ad-green-dark: #006b33;
+  --ad-gold: #fdef42;
+  --ad-red: #d62828;
+  --ad-sand: #faf7f0;
+  --pf-v5-global--primary-color--100: #00853f;
+  --pf-v5-global--primary-color--200: #006b33;
+  --pf-v5-global--active-color--100: #00853f;
+  --pf-v5-global--link--Color: #00853f;
+  --pf-v5-global--link--Color--hover: #006b33;
+  --pf-v5-global--BorderRadius--sm: 12px;
+}
+
+/* Fond : dégradé vert chaud au lieu du motif gris foncé */
+html.login-pf,
+.login-pf body,
+.pf-v5-c-login {
+  background: linear-gradient(160deg, #00a04a 0%, #00853f 45%, #006b33 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Moins d'espace vide : la carte remonte et prend la largeur disponible */
+.pf-v5-c-login__container {
+  padding-top: 1.25rem !important;
+  padding-bottom: 1.25rem !important;
+  grid-template-columns: minmax(0, 28rem) !important;
+  justify-content: center !important;
+}
+
+/* Titre de l'application (« ALLO-DAKAR ») */
+#kc-header,
+#kc-header-wrapper,
+.pf-v5-c-login__header {
+  color: #fff !important;
+  text-align: center !important;
+  text-transform: none !important;
+  font-weight: 900 !important;
+  letter-spacing: 1px !important;
+  font-size: 1.9rem !important;
+  padding: 1rem 0 0.25rem !important;
+  background: transparent !important;
+}
+
+/* Carte blanche arrondie avec bande vert-or-rouge */
+.pf-v5-c-login__main {
+  background: #fff !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) !important;
+}
+.pf-v5-c-login__main::before {
+  content: "";
+  display: block;
+  height: 6px;
+  margin: 16px 24px 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ad-green) 0 33.3%, var(--ad-gold) 33.3% 66.6%, var(--ad-red) 66.6% 100%);
+}
+.pf-v5-c-login__main-header {
+  padding-top: 1.25rem !important;
+}
+
+/* Titre : salutation en wolof au-dessus de « Connectez-vous… » */
+#kc-page-title::before {
+  content: "Dalal ak jàmm";
+  display: block;
+  color: var(--ad-green);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.25rem;
+}
+#kc-page-title,
+.pf-v5-c-title {
+  font-size: 1.6rem !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
+  color: #1b2a22 !important;
+}
+
+/* Champs de saisie : contour vert discret à la place du contour noir du navigateur */
+.pf-v5-c-form-control,
+.pf-v5-c-form-control input {
+  border-radius: 12px !important;
+}
+.pf-v5-c-form-control input:focus,
+.pf-v5-c-form-control input:focus-visible {
+  outline: none !important;
+}
+.pf-v5-c-form-control:focus-within {
+  --pf-v5-c-form-control--focus--BorderBottomColor: var(--ad-green);
+  border-color: var(--ad-green) !important;
+  box-shadow: 0 0 0 3px rgba(0, 133, 63, 0.22) !important;
+}
+.pf-v5-c-form-control:focus-within::after,
+.pf-v5-c-form-control::after {
+  border-bottom-color: var(--ad-green) !important;
+}
+
+/* Bouton principal vert, arrondi */
+.pf-v5-c-button.pf-m-primary {
+  background: var(--ad-green) !important;
+  border-radius: 14px !important;
+  min-height: 3rem;
+  font-weight: 700 !important;
+  letter-spacing: 0.3px;
+}
+.pf-v5-c-button.pf-m-primary:hover,
+.pf-v5-c-button.pf-m-primary:focus {
+  background: var(--ad-green-dark) !important;
+}
+
+/* Liens (mot de passe oublié, enregistrement) */
+a,
+.pf-v5-c-login__main-footer-band a {
+  color: var(--ad-green) !important;
+  font-weight: 600;
+}
+.pf-v5-c-login__main-footer-band {
+  background: var(--ad-sand) !important;
+}
+
+/* Page de connexion : le champ identifiant accepte l'e-mail OU le numéro de téléphone.
+   (Avec « e-mail comme identifiant », Keycloak n'affiche que « E-mail » : on change seulement le libellé du champ #username,
+   pas celui du champ e-mail de la page d'inscription.) */
+label[for="username"] { font-size: 0 !important; }
+label[for="username"]::after {
+  content: "E-mail ou numéro de téléphone";
+  font-size: 1rem;
+  font-weight: 600;
+}
+html[lang="en"] label[for="username"]::after { content: "Email or phone number"; }
+
+/* Mode sombre du navigateur / de Windows : la carte reste blanche, donc texte et champs restent clairs et lisibles. */
+:root { color-scheme: light; }
+.pf-v5-c-login__main,
+.pf-v5-c-login__main label,
+.pf-v5-c-form__label-text {
+  color: #1b2a22 !important;
+}
+.pf-v5-c-form-control,
+.pf-v5-c-form-control input,
+.pf-v5-c-form-control select,
+.pf-v5-c-form-control textarea {
+  background-color: #fff !important;
+  color: #1b2a22 !important;
+}
+.pf-v5-c-form-control input::placeholder { color: #8a948e !important; }
+
+/* Écran du code SMS : champ du code et bouton « Renvoyer le code » aux couleurs du thème. */
+#kc-sms-otp-form input#code {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #b9c4bd !important;
+  border-radius: 12px !important;
+  padding: 0.75rem 1rem;
+  font-size: 1.4rem;
+  letter-spacing: 0.35em;
+  text-align: center;
+  background: #fff !important;
+  color: #1b2a22 !important;
+}
+#kc-sms-otp-form input#code:focus {
+  outline: none !important;
+  border-color: var(--ad-green) !important;
+  box-shadow: 0 0 0 3px rgba(0, 133, 63, 0.22) !important;
+}
+#kc-sms-otp-form button[name="resend"] {
+  width: 100%;
+  min-height: 3rem;
+  background: #fff !important;
+  color: var(--ad-green) !important;
+  border: 1.5px solid var(--ad-green) !important;
+  border-radius: 14px !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+}
+#kc-sms-otp-form button[name="resend"]:hover { background: #eef7f1 !important; }

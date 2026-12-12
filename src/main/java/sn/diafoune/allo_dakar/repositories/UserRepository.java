@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByPhone(String phone);
 
+    Optional<User> findByPhone(String phone);
+
     /** Nombre de comptes actifs portant le rôle demandé. DISTINCT évite les doublons
      * si un utilisateur possède plusieurs rôles. */
     @org.springframework.data.jpa.repository.Query("""

@@ -2,6 +2,7 @@
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 
+
 COPY pom.xml .
 COPY src ./src
 
@@ -13,7 +14,9 @@ RUN --mount=type=cache,target=/root/.m2 \
 # ---- Runtime stage ----
 FROM eclipse-temurin:25-jre AS runtime
 WORKDIR /app
-
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends wget \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 1001 spring
 USER spring
 

@@ -58,8 +58,12 @@ public class DriverController {
         return ApiResponse.of("Profil conducteur récupéré", profile);
     }
 
+    /**
+     * Ouvert à tout compte connecté : le profil conducteur (et son statut de vérification) est créé à la
+     * première demande. Le rôle DRIVER n'est donné qu'à l'approbation des documents (VerificationServiceImpl.approve).
+     */
     @GetMapping("/me")
-    @PreAuthorize("hasRole('DRIVER')")
+    @PreAuthorize("isAuthenticated()")
     public ApiResponse<DriverProfileResponse> getMyProfile() {
         return ApiResponse.of("Profil conducteur récupéré",
                 driverService.getMyProfile(SecurityUtils.currentUserId()));
@@ -72,8 +76,9 @@ public class DriverController {
                 driverService.updateMe(SecurityUtils.currentUserId(), request));
     }
 
+    /** Ouvert à tout compte connecté : c'est ce dépôt de documents qui mène à l'attribution du rôle DRIVER. */
     @PostMapping(value = "/me/verification", consumes = "multipart/form-data")
-    @PreAuthorize("hasRole('DRIVER')")
+    @PreAuthorize("isAuthenticated()")
     public ApiResponse<List<VerificationResponse>> submitVerification(
             @RequestPart("drivingLicense") MultipartFile drivingLicense,
             @RequestPart("vehicleRegistration") MultipartFile vehicleRegistration,

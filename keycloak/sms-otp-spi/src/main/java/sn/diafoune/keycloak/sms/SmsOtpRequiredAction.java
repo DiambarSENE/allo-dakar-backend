@@ -68,6 +68,10 @@ public class SmsOtpRequiredAction implements RequiredActionProvider {
             context.challenge(form(context, "-", "smsOtpNoPhone"));
             return;
         }
+        if (phoneTaken(context, phone)) {
+            context.challenge(form(context, mask(phone), "smsOtpPhoneTaken"));
+            return;
+        }
         AuthenticationSessionModel session = context.getAuthenticationSession();
         // Un code encore valide n'est pas renvoyé à chaque affichage de la page (rafraîchissement, retour arrière).
         if (session.getAuthNote(NOTE_HASH) != null && !expired(session)) {
@@ -84,6 +88,10 @@ public class SmsOtpRequiredAction implements RequiredActionProvider {
         String phone = SmsGateway.normalize(user.getFirstAttribute(ATTR_PHONE));
         if (phone == null) {
             context.challenge(form(context, "-", "smsOtpNoPhone"));
+            return;
+        }
+        if (phoneTaken(context, phone)) {
+            context.challenge(form(context, mask(phone), "smsOtpPhoneTaken"));
             return;
         }
         AuthenticationSessionModel session = context.getAuthenticationSession();
@@ -122,6 +130,14 @@ public class SmsOtpRequiredAction implements RequiredActionProvider {
 
     @Override
     public void close() {
+    }
+
+    /** Un numéro vérifié ne peut appartenir qu'à un seul compte : il sert d'identifiant de connexion. */
+    private boolean phoneTaken(RequiredActionContext context, String phone) {
+        String me = context.getUser().getId();
+        return context.getSession().users()
+                .searchForUserByUserAttributeStream(context.getRealm(), ATTR_VERIFIED_NUMBER, phone)
+                .anyMatch(u -> !u.getId().equals(me));
     }
 
     private void sendCodeAndChallenge(RequiredActionContext context, String phone, String message) {

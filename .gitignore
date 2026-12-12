@@ -19,3 +19,7 @@ logs/
 
 HELP.md
 .DS_Store
+
+# Fichiers locaux
+app.jar
+logs-backend.txt

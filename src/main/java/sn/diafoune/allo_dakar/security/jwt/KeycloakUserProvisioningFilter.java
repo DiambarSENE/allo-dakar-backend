@@ -140,15 +140,47 @@ public class KeycloakUserProvisioningFilter extends OncePerRequestFilter {
     }
 
     private void syncPhoneVerification(User user, Jwt jwt) {
+        // Compte local déjà créé sans numéro (connexion antérieure à la vérification SMS) : on reprend
+        // le numéro du jeton, comme à la création, sinon l'application le redemande indéfiniment.
+        if (user.getPhone() == null) {
+            String tokenPhone = phoneFromToken(jwt);
+            if (tokenPhone != null) {
+                user.setPhone(tokenPhone);
+                user.setPhoneVerified(tokenSaysPhoneVerified(jwt, tokenPhone));
+                userRepository.save(user);
+                return;
+            }
+        }
         if (!user.isPhoneVerified() && user.getPhone() != null && tokenSaysPhoneVerified(jwt, user.getPhone())) {
             user.setPhoneVerified(true);
             userRepository.save(user);
         }
     }
 
+    /**
+     * Numéro du jeton, s'il peut être attribué au compte courant.
+     * - libre : repris ;
+     * - détenu par un autre compte qui ne l'a PAS vérifié, alors que le jeton prouve (code SMS Keycloak)
+     *   que ce numéro appartient au compte courant : la preuve l'emporte, l'autre compte le perd ;
+     * - détenu par un compte qui l'a vérifié, ou jeton sans preuve : refusé (null).
+     */
     private String phoneFromToken(Jwt jwt) {
         String normalized = PhoneNumbers.normalize(jwt.getClaimAsString("phone_number"), "221");
-        return normalized != null && !userRepository.existsByPhone(normalized) ? normalized : null;
+        if (normalized == null) {
+            return null;
+        }
+        java.util.Optional<User> holder = userRepository.findByPhone(normalized);
+        if (holder.isEmpty()) {
+            return normalized;
+        }
+        if (tokenSaysPhoneVerified(jwt, normalized) && !holder.get().isPhoneVerified()) {
+            User previous = holder.get();
+            previous.setPhone(null);
+            userRepository.saveAndFlush(previous);
+            log.info("PHONE_RECLAIMED_BY_VERIFIED_OWNER previousUserId={}", previous.getId());
+            return normalized;
+        }
+        return null;
     }
 
     /**
