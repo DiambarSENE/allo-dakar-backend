@@ -19,6 +19,12 @@ public interface UserService {
 
     void suspend(UUID userId, UUID actingAdminId, String reason);
 
+    /**
+     * Désactivation de son propre compte (réversible par le service client via activate()).
+     * Refusée tant qu'il reste des réservations ou trajets en cours, et pour un administrateur.
+     */
+    void deactivateMe(UUID userId);
+
     void activate(UUID userId, UUID actingAdminId);
 
     UserResponse uploadPhoto(UUID userId, org.springframework.web.multipart.MultipartFile file);

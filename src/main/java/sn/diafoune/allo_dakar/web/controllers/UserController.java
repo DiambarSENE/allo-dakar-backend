@@ -64,6 +64,13 @@ public class UserController {
         return ApiResponse.of("Numéro vérifié", userService.getById(SecurityUtils.currentUserId()));
     }
 
+    /** Désactive mon compte (réversible par le service client). Refusé s'il reste des réservations ou trajets en cours. */
+    @PostMapping("/me/deactivate")
+    public ApiResponse<Void> deactivateMe() {
+        userService.deactivateMe(SecurityUtils.currentUserId());
+        return ApiResponse.ok("Compte désactivé");
+    }
+
     @PutMapping("/me")
     public ApiResponse<UserResponse> updateMe(@Valid @RequestBody UpdateUserRequest request) {
         return ApiResponse.of("Profil mis à jour", userService.updateMe(SecurityUtils.currentUserId(), request));

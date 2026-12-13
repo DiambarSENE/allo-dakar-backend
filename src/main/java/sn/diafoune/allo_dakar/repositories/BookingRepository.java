@@ -47,4 +47,10 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     Page<Booking> findByRefundedAtIsNotNull(Pageable pageable);
 
     long countByRefundAmountGreaterThanAndRefundedAtIsNull(java.math.BigDecimal amount);
+
+    /** Le passager a-t-il encore des réservations dans l'un de ces statuts ? */
+    boolean existsByPassengerIdAndStatusIn(UUID passengerId, Collection<BookingStatus> statuses);
+
+    /** Le conducteur (compte utilisateur) a-t-il encore des réservations dans l'un de ces statuts sur ses trajets ? */
+    boolean existsByTripDriverUserIdAndStatusIn(UUID driverUserId, Collection<BookingStatus> statuses);
 }

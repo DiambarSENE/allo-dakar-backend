@@ -14,6 +14,10 @@ import sn.diafoune.allo_dakar.entities.Role;
 import sn.diafoune.allo_dakar.entities.enums.RoleType;
 import sn.diafoune.allo_dakar.exceptions.BadRequestException;
 import sn.diafoune.allo_dakar.repositories.RoleRepository;
+import sn.diafoune.allo_dakar.repositories.BookingRepository;
+import sn.diafoune.allo_dakar.repositories.TripRepository;
+import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
+import sn.diafoune.allo_dakar.entities.enums.TripStatus;
 import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.UserStatus;
 import sn.diafoune.allo_dakar.exceptions.ResourceNotFoundException;
@@ -41,6 +45,8 @@ public class UserServiceImpl implements UserService {
     private final AuditLogRepository auditLogRepository;
     private final KeycloakAdminClient keycloakAdminClient;
     private final RoleRepository roleRepository;
+    private final BookingRepository bookingRepository;
+    private final TripRepository tripRepository;
 
     @Override
     public User getEntityById(UUID id) {
@@ -161,6 +167,30 @@ public class UserServiceImpl implements UserService {
         // puisque l'authentification ne passe plus par ce backend (voir KeycloakAdminClient).
         keycloakAdminClient.setEnabled(user.getKeycloakId(), false);
         audit(actingAdminId, userId, "USER_SUSPENDED", reason);
+    }
+
+    @Override
+    @Transactional
+    public void deactivateMe(UUID userId) {
+        User user = getEntityById(userId);
+        boolean admin = user.getRoles().stream().anyMatch(r -> r.getName() == RoleType.ADMIN);
+        if (admin) {
+            throw new BadRequestException(
+                    "Un compte administrateur ne peut pas être désactivé ici : demandez à un autre administrateur.");
+        }
+        Set<BookingStatus> openBookings = Set.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+        Set<TripStatus> openTrips = Set.of(TripStatus.PUBLISHED, TripStatus.FULL, TripStatus.IN_PROGRESS);
+        if (bookingRepository.existsByPassengerIdAndStatusIn(userId, openBookings)
+                || bookingRepository.existsByTripDriverUserIdAndStatusIn(userId, openBookings)
+                || tripRepository.existsByDriverUserIdAndStatusIn(userId, openTrips)) {
+            throw new BadRequestException(
+                    "Vous avez encore des réservations ou des trajets en cours : annulez-les ou terminez-les avant de désactiver votre compte.");
+        }
+        user.setStatus(UserStatus.INACTIVE);
+        userRepository.save(user);
+        // Empêche toute nouvelle connexion (le service client peut réactiver le compte).
+        keycloakAdminClient.setEnabled(user.getKeycloakId(), false);
+        audit(userId, userId, "USER_SELF_DEACTIVATED", null);
     }
 
     @Override

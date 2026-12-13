@@ -50,6 +50,9 @@ public interface TripRepository extends JpaRepository<Trip, UUID>, JpaSpecificat
     /** "Mes trajets" côté conducteur : tous les statuts, contrairement à la recherche publique. */
     Page<Trip> findByDriverId(UUID driverId, Pageable pageable);
 
+    /** Le conducteur (compte utilisateur) a-t-il des trajets dans l'un de ces statuts ? */
+    boolean existsByDriverUserIdAndStatusIn(UUID driverUserId, java.util.Collection<TripStatus> statuses);
+
     /** Vrai si le véhicule sert à un trajet encore actif (publié, complet ou en cours). */
     boolean existsByVehicleIdAndStatusIn(java.util.UUID vehicleId, java.util.Collection<sn.diafoune.allo_dakar.entities.enums.TripStatus> statuses);
 }

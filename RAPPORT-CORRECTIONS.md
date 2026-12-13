@@ -3,10 +3,10 @@
 Corrections préparées par Claude à la demande de l'équipe Flutter, à partir du dossier
 `allo-dakar-backend-main` reçu le 1er décembre 2026 (identique au commit `24f6dba`).
 
-## Important : ces changements n'ont PAS été compilés ni testés
-L'environnement de travail n'a pas pu télécharger les dépendances Maven. Avant de fusionner :
-1. `mvn clean test` (les tests d'intégration utilisent Testcontainers : Docker doit tourner) ;
-2. relire les trois changements ci-dessous.
+## Statut : compilé et testé
+Ces corrections ont été compilées et testées depuis par la CI GitHub (`Backend CI`, 25 tests
+verts sur le commit `7480749`). Pour les rejouer en local :
+`mvn clean test` (les tests d'intégration utilisent Testcontainers : Docker doit tourner).
 
 ## 1. Rôle DRIVER attribué dans Keycloak à l'approbation
 **Problème.** `VerificationServiceImpl.approve()` passait le conducteur à VERIFIED sans lui donner
