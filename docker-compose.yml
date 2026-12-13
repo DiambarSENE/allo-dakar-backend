@@ -76,6 +76,9 @@ services:
       # navigateur/mobile pour obtenir ses tokens (KEYCLOAK_ISSUER_URI côté client, host exposé
       # via KEYCLOAK_PORT). Voir le piège de double hostname documenté dans KeycloakProperties.
       KEYCLOAK_ISSUER_URI: http://10.0.2.2:8081/realms/allo-dakar
+      # Adresses Keycloak acceptées dans le jeton (« iss »), séparées par des virgules : le site web passe par
+      # localhost, l'émulateur Android par 10.0.2.2. En production : uniquement l'adresse https publique.
+      APP_SECURITY_ALLOWED_ISSUERS: ${APP_SECURITY_ALLOWED_ISSUERS:-http://localhost:8081/realms/allo-dakar,http://10.0.2.2:8081/realms/allo-dakar}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/allo-dakar/protocol/openid-connect/certs
       KEYCLOAK_SERVER_URL: ${KEYCLOAK_SERVER_URL:-http://keycloak:8080}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-allo-dakar}

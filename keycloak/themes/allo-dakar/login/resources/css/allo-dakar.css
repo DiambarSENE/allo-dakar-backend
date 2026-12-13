@@ -1,182 +1,326 @@
-/* Allo Dakar - habillage de la page de connexion Keycloak (thème keycloak.v2, PatternFly 5).
-   Vert #00853F, or #FDEF42 / #E0A100, rouge #D62828, fond sable #FAF7F0. */
+/* Allo Dakar - habillage des pages Keycloak (connexion, inscription, code SMS, mot de passe oublié).
+   Thème enfant de keycloak.v2 (PatternFly 5) : on ne remplace aucun gabarit, on ne fait que du style,
+   pour que les mises à jour de Keycloak ne cassent rien.
+   Vert #00853F, or #FDEF42 / #E0A100, rouge #D62828, fond sable #FAF7F0.
+   Le nom affiché en haut vient du « Nom d'affichage » du realm (Realm settings > General) : un seul
+   endroit à changer le jour où l'application sera renommée. */
 
 :root {
+  color-scheme: light;
   --ad-green: #00853f;
   --ad-green-dark: #006b33;
+  --ad-green-soft: #eef7f1;
   --ad-gold: #fdef42;
   --ad-red: #d62828;
   --ad-sand: #faf7f0;
+  --ad-ink: #1b2a22;
+  --ad-muted: #5f6b64;
+  --ad-line: #d9e0db;
   --pf-v5-global--primary-color--100: #00853f;
   --pf-v5-global--primary-color--200: #006b33;
   --pf-v5-global--active-color--100: #00853f;
   --pf-v5-global--link--Color: #00853f;
   --pf-v5-global--link--Color--hover: #006b33;
-  --pf-v5-global--BorderRadius--sm: 12px;
+  --pf-v5-global--BorderRadius--sm: 14px;
+  --pf-v5-global--FontFamily--text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pf-v5-global--FontFamily--heading: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Fond : dégradé vert chaud au lieu du motif gris foncé */
+body, .pf-v5-c-login {
+  font-family: var(--pf-v5-global--FontFamily--text) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Fond : dégradé vert avec deux halos doux ---------- */
 html.login-pf,
 .login-pf body,
 .pf-v5-c-login {
-  background: linear-gradient(160deg, #00a04a 0%, #00853f 45%, #006b33 100%) !important;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(253, 239, 66, 0.20) 0, rgba(253, 239, 66, 0) 38%),
+    radial-gradient(circle at 92% 96%, rgba(214, 40, 40, 0.16) 0, rgba(214, 40, 40, 0) 40%),
+    linear-gradient(160deg, #00a04a 0%, #00853f 48%, #005f2e 100%) !important;
   background-attachment: fixed !important;
 }
 
-/* Moins d'espace vide : la carte remonte et prend la largeur disponible */
+/* La carte remonte et reste à largeur confortable */
 .pf-v5-c-login__container {
   padding-top: 1.25rem !important;
-  padding-bottom: 1.25rem !important;
+  padding-bottom: 1.5rem !important;
   grid-template-columns: minmax(0, 28rem) !important;
   justify-content: center !important;
 }
 
-/* Titre de l'application (« ALLO-DAKAR ») */
+/* ---------- En-tête : pastille « voiture » + nom de l'application ---------- */
 #kc-header,
 #kc-header-wrapper,
 .pf-v5-c-login__header {
   color: #fff !important;
   text-align: center !important;
   text-transform: none !important;
-  font-weight: 900 !important;
-  letter-spacing: 1px !important;
-  font-size: 1.9rem !important;
-  padding: 1rem 0 0.25rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.4px !important;
+  font-size: 1.7rem !important;
+  padding: 0.75rem 0 0.25rem !important;
   background: transparent !important;
 }
+#kc-header-wrapper::before {
+  content: "";
+  display: block;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 0.6rem;
+  border-radius: 22px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2300853f' d='M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z'/%3E%3C/svg%3E") center / 40px no-repeat;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
 
-/* Carte blanche arrondie avec bande vert-or-rouge */
+/* ---------- Carte ---------- */
 .pf-v5-c-login__main {
   background: #fff !important;
-  border-radius: 20px !important;
-  overflow: hidden !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) !important;
+  border-radius: 24px !important;
+  overflow: visible !important; /* ne rien rogner (reCAPTCHA, listes déroulantes) */
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28) !important;
 }
 .pf-v5-c-login__main::before {
   content: "";
   display: block;
   height: 6px;
-  margin: 16px 24px 0;
+  margin: 18px 28px 0;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--ad-green) 0 33.3%, var(--ad-gold) 33.3% 66.6%, var(--ad-red) 66.6% 100%);
 }
 .pf-v5-c-login__main-header {
-  padding-top: 1.25rem !important;
+  padding: 1.25rem 2rem 0 !important;
+}
+.pf-v5-c-login__main-body {
+  padding: 0.5rem 2rem 1.5rem !important;
+}
+.pf-v5-c-login__main-footer {
+  padding: 0 2rem 1rem !important;
+}
+.pf-v5-c-login__main-footer-band {
+  background: var(--ad-sand) !important;
+  border-radius: 0 0 24px 24px !important;
+  padding: 1rem 2rem !important;
+  text-align: center;
+  color: var(--ad-muted);
 }
 
-/* Titre : salutation en wolof au-dessus de « Connectez-vous… » */
+/* Titre : salutation en wolof au-dessus du titre de la page */
 #kc-page-title::before {
   content: "Dalal ak jàmm";
   display: block;
   color: var(--ad-green);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   margin-bottom: 0.25rem;
 }
 #kc-page-title,
 .pf-v5-c-title {
-  font-size: 1.6rem !important;
-  line-height: 1.25 !important;
+  font-size: 1.65rem !important;
+  line-height: 1.22 !important;
   font-weight: 800 !important;
-  color: #1b2a22 !important;
+  color: var(--ad-ink) !important;
 }
 
-/* Champs de saisie : contour vert discret à la place du contour noir du navigateur */
-.pf-v5-c-form-control,
-.pf-v5-c-form-control input {
-  border-radius: 12px !important;
-}
-.pf-v5-c-form-control input:focus,
-.pf-v5-c-form-control input:focus-visible {
-  outline: none !important;
-}
-.pf-v5-c-form-control:focus-within {
-  --pf-v5-c-form-control--focus--BorderBottomColor: var(--ad-green);
-  border-color: var(--ad-green) !important;
-  box-shadow: 0 0 0 3px rgba(0, 133, 63, 0.22) !important;
-}
-.pf-v5-c-form-control:focus-within::after,
-.pf-v5-c-form-control::after {
-  border-bottom-color: var(--ad-green) !important;
-}
-
-/* Bouton principal vert, arrondi */
-.pf-v5-c-button.pf-m-primary {
-  background: var(--ad-green) !important;
-  border-radius: 14px !important;
-  min-height: 3rem;
-  font-weight: 700 !important;
-  letter-spacing: 0.3px;
-}
-.pf-v5-c-button.pf-m-primary:hover,
-.pf-v5-c-button.pf-m-primary:focus {
-  background: var(--ad-green-dark) !important;
-}
-
-/* Liens (mot de passe oublié, enregistrement) */
-a,
-.pf-v5-c-login__main-footer-band a {
-  color: var(--ad-green) !important;
+/* Choix de la langue : discret, aligné à droite */
+.pf-v5-c-login__main-header-utilities select,
+#kc-locale-dropdown,
+.pf-v5-c-login__main-header select {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ad-muted) !important;
   font-weight: 600;
 }
-.pf-v5-c-login__main-footer-band {
-  background: var(--ad-sand) !important;
-}
 
-/* Page de connexion : le champ identifiant accepte l'e-mail OU le numéro de téléphone.
-   (Avec « e-mail comme identifiant », Keycloak n'affiche que « E-mail » : on change seulement le libellé du champ #username,
-   pas celui du champ e-mail de la page d'inscription.) */
-label[for="username"] { font-size: 0 !important; }
-label[for="username"]::after {
-  content: "E-mail ou numéro de téléphone";
-  font-size: 1rem;
-  font-weight: 600;
-}
-html[lang="en"] label[for="username"]::after { content: "Email or phone number"; }
-
-/* Mode sombre du navigateur / de Windows : la carte reste blanche, donc texte et champs restent clairs et lisibles. */
-:root { color-scheme: light; }
-.pf-v5-c-login__main,
-.pf-v5-c-login__main label,
+/* ---------- Formulaires ---------- */
+.pf-v5-c-form { --pf-v5-c-form--GridGap: 1.1rem; }
 .pf-v5-c-form__label-text {
-  color: #1b2a22 !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  color: var(--ad-ink) !important;
 }
+.pf-v5-c-form__label-required { color: var(--ad-red) !important; }
+
 .pf-v5-c-form-control,
 .pf-v5-c-form-control input,
 .pf-v5-c-form-control select,
 .pf-v5-c-form-control textarea {
+  border-radius: 14px !important;
   background-color: #fff !important;
-  color: #1b2a22 !important;
+  color: var(--ad-ink) !important;
 }
+.pf-v5-c-form-control {
+  min-height: 3.1rem;
+  border: 1.5px solid var(--ad-line) !important;
+}
+.pf-v5-c-form-control input { font-size: 1rem; padding-block: 0.7rem !important; }
 .pf-v5-c-form-control input::placeholder { color: #8a948e !important; }
+.pf-v5-c-form-control input:focus,
+.pf-v5-c-form-control input:focus-visible { outline: none !important; }
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--ad-green) !important;
+  box-shadow: 0 0 0 4px rgba(0, 133, 63, 0.16) !important;
+}
+/* Supprime le soulignement bleu/gris par défaut de PatternFly */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after { border: 0 !important; }
 
-/* Écran du code SMS : champ du code et bouton « Renvoyer le code » aux couleurs du thème. */
+/* Bouton « afficher / masquer le mot de passe » */
+.pf-v5-c-input-group { align-items: stretch; }
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border: 1.5px solid var(--ad-line) !important;
+  border-left: 0 !important;
+  border-radius: 0 14px 14px 0 !important;
+  background: #fff !important;
+  color: var(--ad-muted) !important;
+}
+
+/* Champ identifiant : e-mail OU téléphone (Keycloak n'affiche que « E-mail » avec « e-mail comme identifiant »).
+   Seul le libellé du champ #username change, pas celui du champ e-mail de l'inscription. */
+label[for="username"] { font-size: 0 !important; }
+label[for="username"]::after {
+  content: "E-mail ou numéro de téléphone";
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+html[lang="en"] label[for="username"]::after { content: "Email or phone number"; }
+
+/* Messages d'erreur sous les champs */
+.pf-v5-c-helper-text__item.pf-m-error,
+.pf-v5-c-form__helper-text.pf-m-error,
+.kc-feedback-text { color: var(--ad-red) !important; font-weight: 600; }
+
+/* ---------- Boutons ---------- */
+.pf-v5-c-button.pf-m-primary {
+  background: linear-gradient(135deg, var(--ad-green) 0%, var(--ad-green-dark) 100%) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  min-height: 3.1rem;
+  font-weight: 800 !important;
+  letter-spacing: 0.3px;
+  color: #fff !important;
+  box-shadow: 0 8px 18px rgba(0, 133, 63, 0.28);
+  transition: transform 0.08s ease, box-shadow 0.15s ease;
+}
+.pf-v5-c-button.pf-m-primary:hover,
+.pf-v5-c-button.pf-m-primary:focus {
+  background: linear-gradient(135deg, var(--ad-green-dark) 0%, #005726 100%) !important;
+  box-shadow: 0 10px 22px rgba(0, 133, 63, 0.34);
+}
+.pf-v5-c-button.pf-m-primary:active { transform: translateY(1px); }
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-button.pf-m-tertiary {
+  border-radius: 14px !important;
+  min-height: 3.1rem;
+  font-weight: 700 !important;
+  color: var(--ad-green) !important;
+  border: 1.5px solid var(--ad-green) !important;
+  background: #fff !important;
+}
+
+/* ---------- Liens et pied de page ---------- */
+a,
+.pf-v5-c-login__main-footer-band a {
+  color: var(--ad-green) !important;
+  font-weight: 700;
+}
+a:hover { color: var(--ad-green-dark) !important; }
+#kc-form-options, .pf-v5-c-form__group-control a { font-size: 0.92rem; }
+
+/* ---------- Alertes (erreur, avertissement, succès) ---------- */
+.pf-v5-c-alert {
+  border-radius: 14px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: #fff4f4 !important;
+}
+.pf-v5-c-alert.pf-m-success { background: var(--ad-green-soft) !important; }
+.pf-v5-c-alert.pf-m-warning { background: #fff8e1 !important; }
+.pf-v5-c-alert.pf-m-info { background: #eef4fb !important; }
+.pf-v5-c-alert__title { color: var(--ad-ink) !important; font-weight: 600; }
+
+/* ---------- reCAPTCHA v2 (case « Je ne suis pas un robot ») ----------
+   Le widget fait 304 px de large : il est centré, jamais rogné, et réduit sur les petits écrans. */
+.g-recaptcha {
+  display: flex !important;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 78px;
+  margin: 0.25rem 0 0.75rem;
+  overflow: visible !important;
+}
+.g-recaptcha > div { max-width: none; }
+@media (max-width: 400px) {
+  .g-recaptcha { transform: scale(0.9); transform-origin: center top; margin-bottom: 0; }
+}
+@media (max-width: 350px) {
+  .g-recaptcha { transform: scale(0.78); }
+}
+
+/* ---------- Écran du code SMS ---------- */
+#kc-sms-otp-form p {
+  color: var(--ad-muted);
+  line-height: 1.5;
+  margin: 0 0 1rem;
+}
 #kc-sms-otp-form input#code {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #b9c4bd !important;
-  border-radius: 12px !important;
-  padding: 0.75rem 1rem;
-  font-size: 1.4rem;
-  letter-spacing: 0.35em;
+  border: 1.5px solid var(--ad-line) !important;
+  border-radius: 14px !important;
+  padding: 0.85rem 1rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.5em;
   text-align: center;
   background: #fff !important;
-  color: #1b2a22 !important;
+  color: var(--ad-ink) !important;
 }
 #kc-sms-otp-form input#code:focus {
   outline: none !important;
   border-color: var(--ad-green) !important;
-  box-shadow: 0 0 0 3px rgba(0, 133, 63, 0.22) !important;
+  box-shadow: 0 0 0 4px rgba(0, 133, 63, 0.16) !important;
+}
+#kc-sms-otp-form input[name="validate"] {
+  width: 100%;
+  min-height: 3.1rem;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--ad-green) 0%, var(--ad-green-dark) 100%);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 133, 63, 0.28);
 }
 #kc-sms-otp-form button[name="resend"] {
   width: 100%;
-  min-height: 3rem;
+  min-height: 3.1rem;
   background: #fff !important;
   color: var(--ad-green) !important;
   border: 1.5px solid var(--ad-green) !important;
   border-radius: 14px !important;
   font-weight: 700 !important;
   opacity: 1 !important;
+  cursor: pointer;
 }
-#kc-sms-otp-form button[name="resend"]:hover { background: #eef7f1 !important; }
+#kc-sms-otp-form button[name="resend"]:hover { background: var(--ad-green-soft) !important; }
+
+/* ---------- Texte lisible même quand le navigateur est en mode sombre ---------- */
+.pf-v5-c-login__main,
+.pf-v5-c-login__main label {
+  color: var(--ad-ink) !important;
+}
+
+/* ---------- Petits écrans (navigateur intégré de l'application) ---------- */
+@media (max-width: 480px) {
+  .pf-v5-c-login__container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+  .pf-v5-c-login__main-header { padding: 1rem 1.25rem 0 !important; }
+  .pf-v5-c-login__main-body { padding: 0.5rem 1.25rem 1.25rem !important; }
+  .pf-v5-c-login__main-footer { padding: 0 1.25rem 0.75rem !important; }
+  .pf-v5-c-login__main-footer-band { padding: 0.9rem 1.25rem !important; }
+  #kc-page-title, .pf-v5-c-title { font-size: 1.4rem !important; }
+  #kc-header-wrapper { font-size: 1.45rem !important; }
+}

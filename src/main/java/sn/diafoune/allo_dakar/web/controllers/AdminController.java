@@ -58,12 +58,25 @@ public class AdminController {
     private final ReportService reportService;
     private final ReviewService reviewService;
     private final DisputeService disputeService;
+    private final sn.diafoune.allo_dakar.services.interfaces.UserDeviceService userDeviceService;
 
     @GetMapping("/users")
     public PagedResponse<UserResponse> listUsers(@RequestParam(required = false) Integer page,
                                                    @RequestParam(required = false) Integer size) {
         return PagedResponse.of("Utilisateurs récupérés",
                 adminService.listUsers(PaginationUtils.of(page, size, null, null)));
+    }
+
+    /** Appareils utilisés par un compte (retrouver un utilisateur, repérer un usage suspect). */
+    @GetMapping("/users/{id}/devices")
+    public ApiResponse<java.util.List<sn.diafoune.allo_dakar.web.dtos.user.DeviceResponse>> userDevices(@PathVariable UUID id) {
+        return ApiResponse.of("Appareils de l'utilisateur", userDeviceService.listForUser(id));
+    }
+
+    /** Comptes vus sur une même installation de l'application. */
+    @GetMapping("/devices/{installId}/users")
+    public ApiResponse<java.util.List<sn.diafoune.allo_dakar.web.dtos.user.DeviceResponse>> devicesByInstall(@PathVariable String installId) {
+        return ApiResponse.of("Comptes liés à cette installation", userDeviceService.listByInstallId(installId));
     }
 
     @PostMapping("/users/{id}/suspend")

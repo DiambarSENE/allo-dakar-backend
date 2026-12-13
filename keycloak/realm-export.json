@@ -1,5 +1,7 @@
 {
   "realm": "allo-dakar",
+  "displayName": "Allo Dakar",
+  "loginTheme": "allo-dakar",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,

@@ -23,6 +23,7 @@ public class UserController {
 
     private final UserService userService;
     private final sn.diafoune.allo_dakar.services.phone.PhoneVerificationService phoneVerificationService;
+    private final sn.diafoune.allo_dakar.services.interfaces.UserDeviceService userDeviceService;
 
     @GetMapping("/me")
     public ApiResponse<UserResponse> me() {
@@ -62,6 +63,18 @@ public class UserController {
     public ApiResponse<UserResponse> verifyPhone(@jakarta.validation.Valid @RequestBody VerifyPhoneRequest request) {
         phoneVerificationService.verify(SecurityUtils.currentUserId(), request.code());
         return ApiResponse.of("Numéro vérifié", userService.getById(SecurityUtils.currentUserId()));
+    }
+
+    /**
+     * L'application envoie à chaque démarrage connecté le modèle du téléphone, la version du système et de
+     * l'application, et un identifiant d'installation aléatoire. Sert à la sécurité du compte.
+     */
+    @PostMapping("/me/devices")
+    public ApiResponse<sn.diafoune.allo_dakar.web.dtos.user.DeviceResponse> registerDevice(
+            @Valid @RequestBody sn.diafoune.allo_dakar.web.dtos.user.RegisterDeviceRequest request,
+            jakarta.servlet.http.HttpServletRequest http) {
+        return ApiResponse.of("Appareil enregistré",
+                userDeviceService.register(SecurityUtils.currentUserId(), request, http.getRemoteAddr()));
     }
 
     /** Désactive mon compte (réversible par le service client). Refusé s'il reste des réservations ou trajets en cours. */
