@@ -17,8 +17,8 @@ public class OpenApiConfig {
     public OpenAPI alloDakarOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Allo Dakar API")
-                        .description("API REST de la plateforme de covoiturage Allo Dakar")
+                        .title("AndeTukki API")
+                        .description("API REST de la plateforme de covoiturage AndeTukki")
                         .version("v1"))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME))
                 .components(new Components().addSecuritySchemes(BEARER_SCHEME,

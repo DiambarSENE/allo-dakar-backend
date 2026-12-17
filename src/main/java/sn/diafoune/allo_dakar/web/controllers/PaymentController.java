@@ -39,10 +39,17 @@ public class PaymentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of("Paiement initié", response));
     }
 
-    /** Moyens de paiement proposés au passager (Wave / Orange Money seulement s'ils sont configurés). */
+    /**
+     * Moyens de paiement proposés au passager (Wave / Orange Money seulement s'ils sont configurés).
+     * Avec {@code bookingId} : ceux que le conducteur accepte pour le trajet réservé (espèces comprises).
+     */
     @GetMapping("/methods")
-    public ApiResponse<java.util.List<sn.diafoune.allo_dakar.entities.enums.PaymentMethod>> methods() {
-        return ApiResponse.of("Moyens de paiement disponibles", paymentService.availableMethods());
+    public ApiResponse<java.util.List<sn.diafoune.allo_dakar.entities.enums.PaymentMethod>> methods(
+            @RequestParam(required = false) UUID bookingId) {
+        var methods = bookingId == null
+                ? paymentService.availableMethods()
+                : paymentService.availableMethods(bookingId, SecurityUtils.currentUserId());
+        return ApiResponse.of("Moyens de paiement disponibles", methods);
     }
 
     @GetMapping("/{id}")

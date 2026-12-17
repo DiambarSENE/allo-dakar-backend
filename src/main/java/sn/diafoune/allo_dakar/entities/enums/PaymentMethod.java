@@ -13,5 +13,10 @@ public enum PaymentMethod {
     /** Paiement par redirection vers Orange Money (WebPay). */
     ORANGE_MONEY,
     BANK_TRANSFER,
-    OTHER
+    OTHER;
+
+    /** Moyens que le conducteur peut accepter ou refuser pour un trajet : espèces, Wave, Orange Money. */
+    public boolean isDriverChoice() {
+        return this == CASH || this == WAVE || this == ORANGE_MONEY;
+    }
 }

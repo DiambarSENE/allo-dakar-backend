@@ -1,7 +1,9 @@
 package sn.diafoune.allo_dakar.entities;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -18,6 +20,8 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.TripStatus;
 
 import java.math.BigDecimal;
@@ -25,7 +29,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Trajet publié par un conducteur.
@@ -100,6 +106,18 @@ public class Trip extends BaseEntity {
     @Column(length = 1000)
     private String rules;
 
+    /**
+     * Moyens de paiement que le conducteur accepte pour ce trajet (CASH, WAVE, ORANGE_MONEY).
+     * Vide = aucune restriction (cas des trajets créés avant cette option).
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "trip_payment_methods", joinColumns = @JoinColumn(name = "trip_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false, length = 20)
+    @BatchSize(size = 50)
+    @Builder.Default
+    private Set<PaymentMethod> acceptedPaymentMethods = new LinkedHashSet<>();
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
@@ -118,4 +136,14 @@ public class Trip extends BaseEntity {
     @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL)
     @Builder.Default
     private List<Booking> bookings = new ArrayList<>();
+
+    /**
+     * Le conducteur accepte-t-il ce moyen de paiement ? Seuls espèces, Wave et Orange Money sont
+     * contrôlés par le conducteur ; les autres moyens (carte, mock de développement) ne sont pas concernés.
+     */
+    public boolean acceptsPaymentMethod(PaymentMethod method) {
+        return method == null || !method.isDriverChoice()
+                || acceptedPaymentMethods == null || acceptedPaymentMethods.isEmpty()
+                || acceptedPaymentMethods.contains(method);
+    }
 }

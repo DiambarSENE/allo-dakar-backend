@@ -12,7 +12,7 @@ import org.keycloak.provider.ProviderConfigProperty;
 import java.util.List;
 
 /**
- * Enregistre l'étape de connexion « Allo Dakar — identifiant (e-mail ou téléphone) + mot de passe ».
+ * Enregistre l'étape de connexion « AndeTukki — identifiant (e-mail ou téléphone) + mot de passe ».
  * À utiliser à la place de « Username Password Form » dans une copie du flux « browser » (voir KEYCLOAK-TELEPHONE.md).
  */
 public class PhonePasswordFormFactory implements AuthenticatorFactory {
@@ -30,7 +30,7 @@ public class PhonePasswordFormFactory implements AuthenticatorFactory {
 
     @Override
     public String getDisplayType() {
-        return "Allo Dakar — identifiant (e-mail ou téléphone) + mot de passe";
+        return "AndeTukki — identifiant (e-mail ou téléphone) + mot de passe";
     }
 
     @Override

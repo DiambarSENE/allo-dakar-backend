@@ -12,6 +12,7 @@ import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
 import sn.diafoune.allo_dakar.entities.enums.TripStatus;
+import sn.diafoune.allo_dakar.exceptions.BadRequestException;
 import sn.diafoune.allo_dakar.exceptions.BusinessException;
 import sn.diafoune.allo_dakar.exceptions.ForbiddenException;
 import sn.diafoune.allo_dakar.mappers.ReviewMapper;
@@ -104,6 +105,15 @@ class ReviewServiceImplTest {
 
         assertThatThrownBy(() -> reviewService.create(etranger, request))
                 .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void refuseAvisSurSoiMeme() {
+        // Le conducteur ne peut jamais s'évaluer lui-même, quelle que soit la réservation fournie.
+        CreateReviewRequest request = new CreateReviewRequest(trip.getId(), booking.getId(), driverUserId, 5, "Moi");
+
+        assertThatThrownBy(() -> reviewService.create(driverUserId, request))
+                .isInstanceOf(BadRequestException.class);
     }
 
     private static User userWithId(UUID id) {

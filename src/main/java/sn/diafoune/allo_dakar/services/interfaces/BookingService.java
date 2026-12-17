@@ -28,6 +28,12 @@ public interface BookingService {
     /** Appelé en interne par PaymentService quand un Payment passe à SUCCESS. */
     BookingResponse confirmAfterPayment(UUID bookingId);
 
+    /**
+     * Confirme une réservation que le passager réglera en espèces au conducteur. Aucun argent n'a été
+     * encaissé en ligne : le statut de paiement reste PENDING, donc aucun remboursement en cas d'annulation.
+     */
+    BookingResponse confirmCashBooking(UUID bookingId);
+
     BookingResponse cancel(UUID bookingId, UUID requestingUserId, String reason);
 
     /** Le conducteur annule son trajet : toutes les réservations actives sont annulées et remboursées intégralement. */

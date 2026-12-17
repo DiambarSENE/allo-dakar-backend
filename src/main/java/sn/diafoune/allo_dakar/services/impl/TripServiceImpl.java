@@ -18,6 +18,7 @@ import sn.diafoune.allo_dakar.entities.DriverProfile;
 import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.Vehicle;
 import sn.diafoune.allo_dakar.entities.enums.DriverVerificationStatus;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.TripStatus;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
 import sn.diafoune.allo_dakar.exceptions.BusinessException;
@@ -39,8 +40,10 @@ import sn.diafoune.allo_dakar.web.dtos.trip.UpdateTripRequest;
 
 import java.time.LocalDate;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -48,6 +51,10 @@ import java.util.UUID;
 public class TripServiceImpl implements TripService {
 
     private static final Logger log = LoggerFactory.getLogger(TripServiceImpl.class);
+
+    /** Moyens proposés quand le conducteur n'en choisit pas (anciennes versions de l'application). */
+    private static final Set<PaymentMethod> DEFAULT_PAYMENT_METHODS =
+            EnumSet.of(PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY);
 
     private final TripRepository tripRepository;
     private final BookingRepository bookingRepository;
@@ -92,6 +99,7 @@ public class TripServiceImpl implements TripService {
                 .availableSeats(request.totalSeats())
                 .description(request.description())
                 .rules(request.rules())
+                .acceptedPaymentMethods(resolveAcceptedMethods(request.acceptedPaymentMethods()))
                 .status(TripStatus.DRAFT)
                 .build();
 
@@ -115,8 +123,33 @@ public class TripServiceImpl implements TripService {
         if (request.pricePerSeat() != null) trip.setPricePerSeat(request.pricePerSeat());
         if (request.description() != null) trip.setDescription(request.description());
         if (request.rules() != null) trip.setRules(request.rules());
+        if (request.acceptedPaymentMethods() != null) {
+            Set<PaymentMethod> methods = resolveAcceptedMethods(request.acceptedPaymentMethods());
+            trip.getAcceptedPaymentMethods().clear();
+            trip.getAcceptedPaymentMethods().addAll(methods);
+        }
 
         return tripMapper.toResponse(tripRepository.save(trip));
+    }
+
+    /**
+     * Moyens de paiement choisis par le conducteur : espèces, Wave ou Orange Money, au moins un.
+     * Absent (anciennes applications) : Wave et Orange Money, comme avant cette option.
+     */
+    private static Set<PaymentMethod> resolveAcceptedMethods(List<PaymentMethod> requested) {
+        if (requested == null) {
+            return new LinkedHashSet<>(DEFAULT_PAYMENT_METHODS);
+        }
+        if (requested.isEmpty()) {
+            throw new BadRequestException("Choisissez au moins un moyen de paiement : espèces, Wave ou Orange Money");
+        }
+        for (PaymentMethod method : requested) {
+            if (method == null || !method.isDriverChoice()) {
+                throw new BadRequestException("Moyen de paiement non autorisé pour un trajet : " + method
+                        + " (choisissez parmi espèces, Wave et Orange Money)");
+            }
+        }
+        return new LinkedHashSet<>(requested);
     }
 
     @Override

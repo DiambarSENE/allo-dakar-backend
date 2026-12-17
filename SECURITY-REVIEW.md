@@ -1,4 +1,4 @@
-# Revue de sécurité — Allo Dakar
+# Revue de sécurité — AndeTukki
 
 Revue du code (backend Spring Boot, frontend Angular) réalisée sur l'état actuel du projet.
 Limite : revue de code uniquement, sans test d'intrusion ni exécution contre un environnement réel.

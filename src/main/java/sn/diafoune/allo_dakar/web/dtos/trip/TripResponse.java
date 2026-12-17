@@ -1,5 +1,6 @@
 package sn.diafoune.allo_dakar.web.dtos.trip;
 
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.TripStatus;
 import sn.diafoune.allo_dakar.web.dtos.vehicle.VehicleResponse;
 
@@ -7,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 public record TripResponse(
@@ -30,6 +32,12 @@ public record TripResponse(
         TripStatus status,
         Instant publishedAt,
         /** Version de la photo du conducteur (null = pas de photo). */
-        Long driverPhotoVersion
+        Long driverPhotoVersion,
+        /** Moyens de paiement acceptés par le conducteur (CASH, WAVE, ORANGE_MONEY). */
+        List<PaymentMethod> acceptedPaymentMethods,
+        /** Note moyenne du conducteur (sur 5) ; null tant qu'il n'a reçu aucun avis. */
+        BigDecimal driverRating,
+        /** Nombre d'avis publiés sur le conducteur. */
+        int driverReviewCount
 ) {
 }

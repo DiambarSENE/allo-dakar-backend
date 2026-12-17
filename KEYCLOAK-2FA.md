@@ -52,7 +52,7 @@ L'image est construite depuis `keycloak/sms-otp-spi/Dockerfile` (compilation Mav
   "permissions": { "view": ["admin"], "edit": ["admin"] }
 }
 ```
-3. **Authentication → Required actions** : activer « Allo Dakar — vérification du téléphone par SMS » et cocher
+3. **Authentication → Required actions** : activer « AndeTukki — vérification du téléphone par SMS » et cocher
    **Set as default action** (tout nouvel utilisateur la reçoit).
 4. **Clients → (client Angular) → Client scopes** : ajouter le scope **phone** en *Default*. Vérifier dans *Client scopes →
    phone → Mappers* que `phoneNumber → phone_number` et `phoneNumberVerified → phone_number_verified` existent.

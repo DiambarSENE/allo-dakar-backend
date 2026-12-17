@@ -39,7 +39,12 @@ public class TripMapper {
                 trip.getStatus(),
                 trip.getPublishedAt(),
                 trip.getDriver().getUser().getPhotoUpdatedAt() != null
-                        ? trip.getDriver().getUser().getPhotoUpdatedAt().toEpochMilli() : null
+                        ? trip.getDriver().getUser().getPhotoUpdatedAt().toEpochMilli() : null,
+                trip.getAcceptedPaymentMethods() == null
+                        ? java.util.List.of()
+                        : trip.getAcceptedPaymentMethods().stream().sorted().toList(),
+                trip.getDriver().getTotalReviews() > 0 ? trip.getDriver().getAverageRating() : null,
+                trip.getDriver().getTotalReviews()
         );
     }
 

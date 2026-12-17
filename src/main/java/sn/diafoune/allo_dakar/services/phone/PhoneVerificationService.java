@@ -92,7 +92,7 @@ public class PhoneVerificationService {
 
         // Envoi synchrone : si le SMS échoue, l'exception annule l'enregistrement du code.
         smsNotificationService.sendNow(user.getPhone(),
-                "Allo Dakar : votre code de vérification est " + code + ". Il expire dans "
+                "AndeTukki : votre code de vérification est " + code + ". Il expire dans "
                         + properties.codeTtlMinutes() + " min. Ne le communiquez à personne.");
         log.info("PHONE_OTP_SENT userId={}", userId);
     }

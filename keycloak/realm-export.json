@@ -1,6 +1,6 @@
 {
   "realm": "allo-dakar",
-  "displayName": "Allo Dakar",
+  "displayName": "AndeTukki",
   "loginTheme": "allo-dakar",
   "enabled": true,
   "sslRequired": "external",
@@ -37,7 +37,7 @@
   "clients": [
     {
       "clientId": "allo-dakar-frontend",
-      "name": "Allo Dakar - Web/Mobile",
+      "name": "AndeTukki - Web/Mobile",
       "description": "Client public utilise par le frontend web/mobile. Authorization Code + PKCE uniquement : jamais de secret partage a un client public.",
       "enabled": true,
       "publicClient": true,
@@ -67,7 +67,7 @@
     },
     {
       "clientId": "allo-dakar-backend-admin",
-      "name": "Allo Dakar - Backend (service account admin)",
+      "name": "AndeTukki - Backend (service account admin)",
       "description": "Client confidentiel utilise UNIQUEMENT par KeycloakAdminClient (service account) pour desactiver un compte suspendu. Ne sert jamais a authentifier un utilisateur final.",
       "enabled": true,
       "publicClient": false,

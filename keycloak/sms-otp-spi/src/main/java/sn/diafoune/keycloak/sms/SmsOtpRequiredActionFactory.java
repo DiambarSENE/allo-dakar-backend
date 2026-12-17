@@ -8,7 +8,7 @@ import org.keycloak.models.KeycloakSessionFactory;
 
 /**
  * Enregistre l'action requise « Vérifier le téléphone (SMS) ». À activer dans la console :
- * Authentication → Required actions → « Allo Dakar — vérification du téléphone par SMS » → Enabled + Set as default action.
+ * Authentication → Required actions → « AndeTukki — vérification du téléphone par SMS » → Enabled + Set as default action.
  */
 public class SmsOtpRequiredActionFactory implements RequiredActionFactory {
 
@@ -19,7 +19,7 @@ public class SmsOtpRequiredActionFactory implements RequiredActionFactory {
 
     @Override
     public String getDisplayText() {
-        return "Allo Dakar — vérification du téléphone par SMS";
+        return "AndeTukki — vérification du téléphone par SMS";
     }
 
     @Override

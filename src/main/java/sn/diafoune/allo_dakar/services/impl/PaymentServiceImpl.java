@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sn.diafoune.allo_dakar.commons.utils.ReferenceGenerator;
 import sn.diafoune.allo_dakar.entities.Booking;
 import sn.diafoune.allo_dakar.entities.Payment;
+import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
 import sn.diafoune.allo_dakar.entities.enums.NotificationType;
@@ -32,6 +33,7 @@ import sn.diafoune.allo_dakar.web.dtos.payment.CreatePaymentRequest;
 import sn.diafoune.allo_dakar.web.dtos.payment.PaymentResponse;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,6 +68,15 @@ public class PaymentServiceImpl implements PaymentService {
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new BusinessException(ErrorCode.BOOKING_NOT_AVAILABLE,
                     "Cette réservation n'est plus en attente de paiement (statut : " + booking.getStatus() + ")");
+        }
+
+        Trip trip = booking.getTrip();
+        if (trip != null && !trip.acceptsPaymentMethod(request.paymentMethod())) {
+            throw new BusinessException(ErrorCode.PAYMENT_FAILED_ERROR,
+                    "Le conducteur n'accepte pas ce moyen de paiement pour ce trajet");
+        }
+        if (request.paymentMethod() == PaymentMethod.CASH) {
+            return initiateCash(user, booking);
         }
 
         Payment payment = Payment.builder()
@@ -106,6 +117,47 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         return paymentMapper.toResponse(payment);
+    }
+
+    /**
+     * Paiement en espèces : le passager règle le conducteur en main propre. La réservation est confirmée
+     * tout de suite ; le paiement reste PENDING (rien n'est encaissé en ligne).
+     */
+    private PaymentResponse initiateCash(User user, Booking booking) {
+        Payment payment = Payment.builder()
+                .paymentReference(ReferenceGenerator.paymentReference())
+                .booking(booking)
+                .user(user)
+                .amount(booking.getTotalAmount())
+                .paymentMethod(PaymentMethod.CASH)
+                .status(PaymentStatus.PENDING)
+                .build();
+        payment = paymentRepository.save(payment);
+        log.info("PAYMENT_CASH paymentId={} bookingId={}", payment.getId(), booking.getId());
+        bookingService.confirmCashBooking(booking.getId());
+        return paymentMapper.toResponse(payment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaymentMethod> availableMethods(UUID bookingId, UUID userId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Booking", bookingId));
+        if (!booking.getPassenger().getId().equals(userId)) {
+            throw new ForbiddenException("Cette réservation n'appartient pas à cet utilisateur");
+        }
+        Trip trip = booking.getTrip();
+        List<PaymentMethod> methods = new ArrayList<>();
+        if (trip != null && trip.getAcceptedPaymentMethods() != null
+                && trip.getAcceptedPaymentMethods().contains(PaymentMethod.CASH)) {
+            methods.add(PaymentMethod.CASH);
+        }
+        for (PaymentMethod method : availableMethods()) {
+            if (trip == null || trip.acceptsPaymentMethod(method)) {
+                methods.add(method);
+            }
+        }
+        return methods;
     }
 
     private static final java.util.Set<PaymentMethod> ONLINE_METHODS =

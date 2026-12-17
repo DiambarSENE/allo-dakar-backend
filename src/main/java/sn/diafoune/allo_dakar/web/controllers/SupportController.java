@@ -114,7 +114,7 @@ public class SupportController {
     public ApiResponse<SupportMessageResponse> replyToGuest(@Valid @RequestBody ReplyGuestRequest request) {
         String phone = request.phoneNumber().trim();
         String text = request.message().trim();
-        smsNotificationService.sendNow(phone, "Allo Dakar : " + text);
+        smsNotificationService.sendNow(phone, "AndeTukki : " + text);
         java.time.Instant now = java.time.Instant.now();
         SupportMessage saved = messages.save(SupportMessage.builder()
             .phoneNumber(phone).message(text).fromStaff(true).handledAt(now).build());

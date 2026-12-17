@@ -54,7 +54,7 @@ public class NotificationServiceImpl implements NotificationService {
         notificationRepository.save(notification);
 
         if (SMS_TYPES.contains(type)) {
-            smsNotificationService.send(recipient, "Allo Dakar : " + message);
+            smsNotificationService.send(recipient, "AndeTukki : " + message);
         }
     }
 

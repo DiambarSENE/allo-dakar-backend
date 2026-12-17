@@ -2,15 +2,18 @@ package sn.diafoune.allo_dakar.services;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import sn.diafoune.allo_dakar.entities.Booking;
 import sn.diafoune.allo_dakar.entities.Payment;
+import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
 import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.PaymentStatus;
+import sn.diafoune.allo_dakar.exceptions.BusinessException;
 import sn.diafoune.allo_dakar.mappers.PaymentMapper;
 import sn.diafoune.allo_dakar.repositories.BookingRepository;
 import sn.diafoune.allo_dakar.repositories.PaymentRepository;
@@ -23,11 +26,14 @@ import sn.diafoune.allo_dakar.web.dtos.payment.CreatePaymentRequest;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -118,5 +124,78 @@ class PaymentServiceImplTest {
         verify(bookingService, never()).confirmAfterPayment(any());
         assertThat(booking.getPaymentStatus()).isEqualTo(PaymentStatus.FAILED);
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING);
+    }
+
+    // ---- Moyens de paiement choisis par le conducteur
+
+    /** Fournisseur de test : ne doit jamais être appelé (les espèces ne passent pas par un fournisseur). */
+    private PaymentProvider providerQuiNeDoitPasEtreAppele() {
+        return new PaymentProvider() {
+            @Override
+            public boolean supports(PaymentMethod method) {
+                return true;
+            }
+
+            @Override
+            public void execute(Payment payment) {
+                throw new AssertionError("Le fournisseur ne doit pas être appelé");
+            }
+        };
+    }
+
+    private PaymentServiceImpl serviceAvec(PaymentProvider provider) {
+        return new PaymentServiceImpl(paymentRepository, bookingRepository,
+                userService, bookingService, paymentMapper, notificationService, List.of(provider));
+    }
+
+    private Trip tripAcceptant(PaymentMethod... methods) {
+        return Trip.builder().acceptedPaymentMethods(new LinkedHashSet<>(Set.of(methods))).build();
+    }
+
+    @Test
+    void refuseUnMoyenQueLeConducteurNAccepteQueLesEspeces() {
+        booking.setTrip(tripAcceptant(PaymentMethod.CASH));
+        PaymentServiceImpl service = serviceAvec(providerQuiNeDoitPasEtreAppele());
+
+        assertThatThrownBy(() -> service.initiate(userId, new CreatePaymentRequest(booking.getId(), PaymentMethod.WAVE)))
+                .isInstanceOf(BusinessException.class);
+
+        verify(bookingService, never()).confirmAfterPayment(any());
+        verify(bookingService, never()).confirmCashBooking(any());
+    }
+
+    @Test
+    void paiementEnEspecesConfirmeLaReservationSansFournisseur() {
+        booking.setTrip(tripAcceptant(PaymentMethod.CASH, PaymentMethod.WAVE));
+        PaymentServiceImpl service = serviceAvec(providerQuiNeDoitPasEtreAppele());
+
+        service.initiate(userId, new CreatePaymentRequest(booking.getId(), PaymentMethod.CASH));
+
+        ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
+        verify(paymentRepository).save(saved.capture());
+        assertThat(saved.getValue().getPaymentMethod()).isEqualTo(PaymentMethod.CASH);
+        assertThat(saved.getValue().getStatus()).isEqualTo(PaymentStatus.PENDING);
+        verify(bookingService).confirmCashBooking(booking.getId());
+        verify(bookingService, never()).confirmAfterPayment(any());
+    }
+
+    @Test
+    void lePassagerNeVoitQueLesMoyensAcceptesParLeConducteur() {
+        booking.setTrip(tripAcceptant(PaymentMethod.CASH, PaymentMethod.ORANGE_MONEY));
+        PaymentProvider waveEtOrangeMoney = new PaymentProvider() {
+            @Override
+            public boolean supports(PaymentMethod method) {
+                return method == PaymentMethod.WAVE || method == PaymentMethod.ORANGE_MONEY;
+            }
+
+            @Override
+            public void execute(Payment payment) {
+            }
+        };
+        PaymentServiceImpl service = serviceAvec(waveEtOrangeMoney);
+
+        List<PaymentMethod> proposes = service.availableMethods(booking.getId(), userId);
+
+        assertThat(proposes).containsExactly(PaymentMethod.CASH, PaymentMethod.ORANGE_MONEY);
     }
 }

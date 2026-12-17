@@ -19,6 +19,12 @@ public interface PaymentService {
     /** Moyens de paiement réellement disponibles (providers actifs et configurés). */
     java.util.List<sn.diafoune.allo_dakar.entities.enums.PaymentMethod> availableMethods();
 
+    /**
+     * Moyens de paiement proposés au passager pour une réservation : ceux que le conducteur accepte
+     * pour ce trajet (espèces, Wave, Orange Money), limités aux moyens réellement disponibles.
+     */
+    java.util.List<sn.diafoune.allo_dakar.entities.enums.PaymentMethod> availableMethods(UUID bookingId, UUID userId);
+
     /** Webhook Wave : résultat d'une session de paiement (identifiée par son id de session). */
     void completeByTransactionId(String transactionId, boolean success, String reason, java.math.BigDecimal reportedAmount);
 

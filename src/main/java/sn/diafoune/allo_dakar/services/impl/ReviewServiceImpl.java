@@ -55,6 +55,9 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional
     public ReviewResponse create(UUID authorId, CreateReviewRequest request) {
+        if (authorId.equals(request.targetUserId())) {
+            throw new BadRequestException("Vous ne pouvez pas laisser un avis sur vous-même");
+        }
         Trip trip = tripRepository.findById(request.tripId())
                 .orElseThrow(() -> ResourceNotFoundException.of("Trip", request.tripId()));
         if (trip.getStatus() != TripStatus.COMPLETED) {

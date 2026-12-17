@@ -1,4 +1,4 @@
-# Démarrer Allo Dakar (Docker, bases de données, Keycloak)
+# Démarrer AndeTukki (Docker, bases de données, Keycloak)
 
 > Les fichiers Docker ont été ajustés sans pouvoir être lancés dans mon environnement : au premier démarrage,
 > suivez la section « Si ça ne marche pas » en cas de souci.

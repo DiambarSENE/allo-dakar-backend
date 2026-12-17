@@ -1,13 +1,13 @@
-# Allo Dakar — Backend
+# AndeTukki — Backend
 
-API REST de la plateforme de covoiturage **Allo Dakar**, pour le contexte sénégalais.
+API REST de la plateforme de covoiturage **AndeTukki**, pour le contexte sénégalais.
 
 > Le système de jetons/crédits et le système d'abonnements du cahier des charges initial ont été
 > **volontairement exclus** de ce projet, à la demande du client.
 
 ## 1. Présentation
 
-Allo Dakar met en relation conducteurs et passagers pour du covoiturage : recherche et publication
+AndeTukki met en relation conducteurs et passagers pour du covoiturage : recherche et publication
 de trajets, réservation de places, paiement, avis, vérification des conducteurs, signalements et
 administration de la plateforme.
 

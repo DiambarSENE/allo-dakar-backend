@@ -21,7 +21,7 @@ import java.util.HexFormat;
  *
  * <p>Résultat : l'attribut « phoneNumberVerified » vaut « true » et « phoneVerifiedNumber » mémorise le numéro vérifié.
  * Les mappers du scope standard « phone » exposent ensuite les claims phone_number / phone_number_verified, que le
- * backend Allo Dakar lit à la première connexion.
+ * backend AndeTukki lit à la première connexion.
  */
 public class SmsOtpRequiredAction implements RequiredActionProvider {
 
@@ -156,7 +156,7 @@ public class SmsOtpRequiredAction implements RequiredActionProvider {
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         String salt = HexFormat.of().formatHex(randomBytes());
         try {
-            SmsGateway.send(phone, "Allo Dakar : votre code de vérification est " + code
+            SmsGateway.send(phone, "AndeTukki : votre code de vérification est " + code
                     + ". Il expire dans " + (CODE_TTL_SECONDS / 60) + " min. Ne le communiquez à personne.");
         } catch (Exception ex) {
             LOG.warnf("SMS_FAILED user=%s : %s", context.getUser().getId(), ex.getMessage());

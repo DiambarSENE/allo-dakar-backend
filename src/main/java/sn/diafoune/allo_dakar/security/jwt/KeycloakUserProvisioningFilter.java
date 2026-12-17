@@ -105,7 +105,7 @@ public class KeycloakUserProvisioningFilter extends OncePerRequestFilter {
             log.warn("Token Keycloak sans claim 'email' (sub={}) — email de secours généré", keycloakId);
         }
         String firstName = firstNonBlank(jwt.getClaimAsString("given_name"), jwt.getClaimAsString("preferred_username"), "Utilisateur");
-        String lastName = firstNonBlank(jwt.getClaimAsString("family_name"), "Allo Dakar");
+        String lastName = firstNonBlank(jwt.getClaimAsString("family_name"), "AndeTukki");
 
         User user = User.builder()
                 .keycloakId(keycloakId)

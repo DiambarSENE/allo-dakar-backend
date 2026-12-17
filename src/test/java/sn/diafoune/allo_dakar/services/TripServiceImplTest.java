@@ -1,6 +1,7 @@
 package sn.diafoune.allo_dakar.services;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -10,7 +11,9 @@ import sn.diafoune.allo_dakar.entities.DriverProfile;
 import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.Vehicle;
 import sn.diafoune.allo_dakar.entities.enums.DriverVerificationStatus;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.TripStatus;
+import sn.diafoune.allo_dakar.exceptions.BadRequestException;
 import sn.diafoune.allo_dakar.exceptions.BusinessException;
 import sn.diafoune.allo_dakar.mappers.TripMapper;
 import sn.diafoune.allo_dakar.repositories.TripRepository;
@@ -18,17 +21,21 @@ import sn.diafoune.allo_dakar.repositories.BookingRepository;
 import sn.diafoune.allo_dakar.services.impl.TripServiceImpl;
 import sn.diafoune.allo_dakar.services.interfaces.DriverService;
 import sn.diafoune.allo_dakar.services.interfaces.VehicleService;
+import sn.diafoune.allo_dakar.web.dtos.trip.CreateTripRequest;
 import sn.diafoune.allo_dakar.web.dtos.trip.TripResponse;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -78,7 +85,7 @@ class TripServiceImplTest {
         lenient().when(tripRepository.findById(draftTrip.getId())).thenReturn(java.util.Optional.of(draftTrip));
         lenient().when(tripRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(tripMapper.toResponse(any())).thenReturn(
-                new TripResponse(null, null, null, null, null, null, null, null, null, null, null, null, 4, 4, null, null, TripStatus.PUBLISHED, null, null));
+                new TripResponse(null, null, null, null, null, null, null, null, null, null, null, null, 4, 4, null, null, TripStatus.PUBLISHED, null, null, null, null, 0));
     }
 
     @Test
@@ -107,5 +114,54 @@ class TripServiceImplTest {
         TripServiceImpl service = buildService(false);
 
         assertThatCode(() -> service.publish(driverUserId, draftTrip.getId())).doesNotThrowAnyException();
+    }
+
+    // ---- Moyens de paiement choisis par le conducteur
+
+    private CreateTripRequest createRequest(List<PaymentMethod> methods) {
+        return new CreateTripRequest(UUID.randomUUID(), "Dakar", null, null, null, "Thiès", null, null, null,
+                LocalDate.now().plusDays(2), LocalTime.of(8, 0), null, BigDecimal.TEN, 4, null, null, methods);
+    }
+
+    private Trip createAndCapture(List<PaymentMethod> methods) {
+        setUpCommon();
+        when(vehicleService.getEntityOwnedBy(any(), any())).thenReturn(draftTrip.getVehicle());
+        buildService(false).create(driverUserId, createRequest(methods));
+        ArgumentCaptor<Trip> captor = ArgumentCaptor.forClass(Trip.class);
+        verify(tripRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void creationAvecEspecesEtWaveEnregistreLeChoixDuConducteur() {
+        Trip saved = createAndCapture(List.of(PaymentMethod.CASH, PaymentMethod.WAVE));
+
+        assertThat(saved.getAcceptedPaymentMethods()).containsExactlyInAnyOrder(PaymentMethod.CASH, PaymentMethod.WAVE);
+    }
+
+    @Test
+    void creationSansChoixConserveWaveEtOrangeMoney() {
+        Trip saved = createAndCapture(null);
+
+        assertThat(saved.getAcceptedPaymentMethods())
+                .containsExactlyInAnyOrder(PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY);
+    }
+
+    @Test
+    void creationRefuseUneListeVideDeMoyensDePaiement() {
+        setUpCommon();
+        when(vehicleService.getEntityOwnedBy(any(), any())).thenReturn(draftTrip.getVehicle());
+
+        assertThatThrownBy(() -> buildService(false).create(driverUserId, createRequest(List.of())))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void creationRefuseUnMoyenQuiNEstPasUnChoixDuConducteur() {
+        setUpCommon();
+        when(vehicleService.getEntityOwnedBy(any(), any())).thenReturn(draftTrip.getVehicle());
+
+        assertThatThrownBy(() -> buildService(false).create(driverUserId, createRequest(List.of(PaymentMethod.CARD))))
+                .isInstanceOf(BadRequestException.class);
     }
 }

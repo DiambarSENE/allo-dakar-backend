@@ -7,7 +7,7 @@
     <artifactId>keycloak-sms-otp</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>Allo Dakar — vérification du téléphone par SMS (Keycloak)</name>
+    <name>AndeTukki — vérification du téléphone par SMS (Keycloak)</name>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>

@@ -187,6 +187,23 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
+    public BookingResponse confirmCashBooking(UUID bookingId) {
+        Booking booking = getEntity(bookingId);
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setConfirmedAt(Instant.now());
+        // paymentStatus reste PENDING : rien n'a été encaissé en ligne.
+        booking = bookingRepository.save(booking);
+
+        log.info("BOOKING_CONFIRMED_CASH bookingId={}", booking.getId());
+        notificationService.notify(booking.getPassenger(), NotificationType.BOOKING_CONFIRMED,
+                "Réservation confirmée",
+                "Votre réservation " + booking.getBookingReference() + " est confirmée. Vous réglerez le conducteur en espèces.");
+
+        return bookingMapper.toResponse(booking);
+    }
+
+    @Override
+    @Transactional
     public BookingResponse cancel(UUID bookingId, UUID requestingUserId, String reason) {
         Booking booking = getEntity(bookingId);
         boolean isPassenger = booking.getPassenger().getId().equals(requestingUserId);

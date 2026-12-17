@@ -5,10 +5,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 public record CreateTripRequest(
@@ -27,6 +29,11 @@ public record CreateTripRequest(
         @NotNull @PositiveOrZero BigDecimal pricePerSeat,
         @NotNull @Positive Integer totalSeats,
         String description,
-        String rules
+        String rules,
+        /**
+         * Moyens de paiement acceptés (CASH, WAVE, ORANGE_MONEY). Absent : Wave et Orange Money.
+         * Une liste vide est refusée : il faut en choisir au moins un.
+         */
+        List<PaymentMethod> acceptedPaymentMethods
 ) {
 }
