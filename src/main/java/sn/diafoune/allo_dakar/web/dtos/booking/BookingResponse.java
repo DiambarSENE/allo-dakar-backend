@@ -1,6 +1,7 @@
 package sn.diafoune.allo_dakar.web.dtos.booking;
 
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.PaymentStatus;
 import sn.diafoune.allo_dakar.web.dtos.trip.TripSummaryResponse;
 
@@ -21,6 +22,8 @@ public record BookingResponse(
         Instant refundedAt,
         BookingStatus status,
         PaymentStatus paymentStatus,
+        /** Façon dont le passager règle le trajet ; CASH = prix du trajet remis au conducteur (frais payés en ligne). */
+        PaymentMethod paymentMethod,
         Instant bookedAt,
         Instant confirmedAt,
         Instant cancelledAt,

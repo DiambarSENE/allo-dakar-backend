@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.PaymentStatus;
 
 import java.math.BigDecimal;
@@ -94,6 +95,14 @@ public class Booking extends BaseEntity {
     @Column(nullable = false, length = 20)
     @Builder.Default
     private PaymentStatus paymentStatus = PaymentStatus.PENDING;
+
+    /**
+     * Façon dont le passager règle le trajet, fixée au paiement. CASH : seuls les frais de réservation
+     * sont payés en ligne, le prix du trajet est remis en espèces au conducteur. Null tant que rien n'est choisi.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private PaymentMethod paymentMethod;
 
     @Column(nullable = false)
     private Instant bookedAt;

@@ -136,7 +136,23 @@ class TripServiceImplTest {
     void creationAvecEspecesEtWaveEnregistreLeChoixDuConducteur() {
         Trip saved = createAndCapture(List.of(PaymentMethod.CASH, PaymentMethod.WAVE));
 
-        assertThat(saved.getAcceptedPaymentMethods()).containsExactlyInAnyOrder(PaymentMethod.CASH, PaymentMethod.WAVE);
+        assertThat(saved.getAcceptedPaymentMethods())
+                .containsExactlyInAnyOrder(PaymentMethod.CASH, PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY);
+    }
+
+    @Test
+    void creationEnEspecesNeProposeQueLesEspeces() {
+        Trip saved = createAndCapture(List.of(PaymentMethod.CASH));
+
+        assertThat(saved.getAcceptedPaymentMethods()).containsExactly(PaymentMethod.CASH);
+    }
+
+    @Test
+    void creationAvecOrangeMoneyLaisseLePassagerChoisirWaveOuOrangeMoney() {
+        Trip saved = createAndCapture(List.of(PaymentMethod.ORANGE_MONEY));
+
+        assertThat(saved.getAcceptedPaymentMethods())
+                .containsExactlyInAnyOrder(PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY);
     }
 
     @Test

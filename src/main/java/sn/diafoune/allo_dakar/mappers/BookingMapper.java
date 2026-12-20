@@ -47,6 +47,7 @@ public class BookingMapper {
                 booking.getRefundedAt(),
                 booking.getStatus(),
                 booking.getPaymentStatus(),
+                booking.getPaymentMethod(),
                 booking.getBookedAt(),
                 booking.getConfirmedAt(),
                 booking.getCancelledAt(),

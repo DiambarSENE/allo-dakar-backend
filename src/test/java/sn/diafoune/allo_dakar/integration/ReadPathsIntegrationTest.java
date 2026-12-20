@@ -156,8 +156,8 @@ class ReadPathsIntegrationTest {
         check("bookings.listMine", () -> bookingService.listMine(passengerId, page));
         check("bookings.listForDriver", () -> bookingService.listForDriver(driverId, page));
 
-        // --- Paiements (le provider « mock » traite CASH)
-        var payment = paymentService.initiate(passengerId, new CreatePaymentRequest(booking.id(), PaymentMethod.CASH));
+        // --- Paiements (le provider « mock » traite MOBILE_MONEY ; CASH exige Wave / Orange Money pour les frais)
+        var payment = paymentService.initiate(passengerId, new CreatePaymentRequest(booking.id(), PaymentMethod.MOBILE_MONEY));
         check("payments.getById", () -> paymentService.getById(payment.id(), passengerId));
         check("payments.listMine", () -> paymentService.listMine(passengerId, page));
         check("payments.availableMethods", () -> paymentService.availableMethods());

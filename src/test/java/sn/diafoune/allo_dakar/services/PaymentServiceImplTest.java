@@ -198,4 +198,63 @@ class PaymentServiceImplTest {
 
         assertThat(proposes).containsExactly(PaymentMethod.CASH, PaymentMethod.ORANGE_MONEY);
     }
+
+    // ---- Espèces : seuls les frais sont payés en ligne ; Wave / Orange Money : l'intégralité
+
+    /** Fournisseur de test qui accepte tout et enregistre le paiement reçu. */
+    private PaymentProvider providerQuiCapture(List<Payment> recus) {
+        return new PaymentProvider() {
+            @Override
+            public boolean supports(PaymentMethod method) {
+                return true;
+            }
+
+            @Override
+            public void execute(Payment payment) {
+                recus.add(payment);
+                payment.setStatus(PaymentStatus.PROCESSING);
+            }
+        };
+    }
+
+    @Test
+    void especesAvecFraisNeFaitPayerEnLigneQueLesFrais() {
+        booking.setReservationFee(BigDecimal.valueOf(500));
+        booking.setTrip(tripAcceptant(PaymentMethod.CASH));
+        List<Payment> recus = new java.util.ArrayList<>();
+
+        serviceAvec(providerQuiCapture(recus))
+                .initiate(userId, new CreatePaymentRequest(booking.getId(), PaymentMethod.CASH, PaymentMethod.WAVE));
+
+        assertThat(recus).singleElement().satisfies(p -> {
+            assertThat(p.getAmount()).isEqualByComparingTo("500");
+            assertThat(p.getPaymentMethod()).isEqualTo(PaymentMethod.WAVE);
+        });
+        assertThat(booking.getPaymentMethod()).isEqualTo(PaymentMethod.CASH);
+        verify(bookingService, never()).confirmCashBooking(any());
+    }
+
+    @Test
+    void especesAvecFraisExigeUnMoyenEnLignePourLesFrais() {
+        booking.setReservationFee(BigDecimal.valueOf(500));
+        booking.setTrip(tripAcceptant(PaymentMethod.CASH));
+
+        assertThatThrownBy(() -> serviceAvec(providerQuiNeDoitPasEtreAppele())
+                .initiate(userId, new CreatePaymentRequest(booking.getId(), PaymentMethod.CASH)))
+                .isInstanceOf(BusinessException.class);
+        verify(bookingService, never()).confirmCashBooking(any());
+    }
+
+    @Test
+    void waveFaitPayerLIntegralite() {
+        booking.setReservationFee(BigDecimal.valueOf(500));
+        booking.setTrip(tripAcceptant(PaymentMethod.WAVE));
+        List<Payment> recus = new java.util.ArrayList<>();
+
+        serviceAvec(providerQuiCapture(recus))
+                .initiate(userId, new CreatePaymentRequest(booking.getId(), PaymentMethod.WAVE));
+
+        assertThat(recus).singleElement().satisfies(p -> assertThat(p.getAmount()).isEqualByComparingTo("5000"));
+        assertThat(booking.getPaymentMethod()).isEqualTo(PaymentMethod.WAVE);
+    }
 }

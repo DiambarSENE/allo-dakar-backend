@@ -21,6 +21,7 @@ import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
 import sn.diafoune.allo_dakar.entities.enums.NotificationType;
+import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.PaymentStatus;
 import sn.diafoune.allo_dakar.entities.enums.UserStatus;
 import sn.diafoune.allo_dakar.exceptions.BadRequestException;
@@ -179,8 +180,10 @@ public class BookingServiceImpl implements BookingService {
         booking = bookingRepository.save(booking);
 
         log.info("BOOKING_CONFIRMED bookingId={}", booking.getId());
+        String cashText = booking.getPaymentMethod() == PaymentMethod.CASH
+                ? " Vous réglerez le prix du trajet au conducteur en espèces." : "";
         notificationService.notify(booking.getPassenger(), NotificationType.BOOKING_CONFIRMED,
-                "Réservation confirmée", "Votre réservation " + booking.getBookingReference() + " est confirmée.");
+                "Réservation confirmée", "Votre réservation " + booking.getBookingReference() + " est confirmée." + cashText);
 
         return bookingMapper.toResponse(booking);
     }
@@ -253,6 +256,8 @@ public class BookingServiceImpl implements BookingService {
      * - passager : jusqu'à {@code windowHours} h avant le départ, {@code refundPercent} % du prix du trajet
      *   (les frais de réservation ne sont jamais remboursés) ; au-delà, annulation refusée ;
      * - conducteur ou équipe : remboursement intégral (trajet + frais), le passager n'y est pour rien.
+     * Réservation en espèces (seuls les frais payés en ligne) : rien pour le passager, les frais si le
+     * conducteur ou l'équipe annule.
      * Une réservation non payée peut toujours être annulée, sans remboursement.
      */
     private BookingResponse doCancel(Booking booking, String reason, Canceller canceller, boolean releaseSeatsIfNeeded) {
@@ -261,8 +266,11 @@ public class BookingServiceImpl implements BookingService {
         }
 
         BigDecimal refund = BigDecimal.ZERO;
+        // Espèces : seuls les frais ont été payés en ligne, le trajet n'a pas encore été réglé au conducteur.
+        boolean tripPaidInCash = booking.getPaymentMethod() == PaymentMethod.CASH;
         if (booking.getPaymentStatus() == PaymentStatus.SUCCESS) {
-            if (canceller == Canceller.PASSENGER) {
+            // Passager en espèces : rien à rembourser (frais non remboursables), donc pas de délai à appliquer.
+            if (canceller == Canceller.PASSENGER && !tripPaidInCash) {
                 Trip trip = booking.getTrip();
                 LocalDateTime departure = LocalDateTime.of(trip.getDepartureDate(), trip.getDepartureTime());
                 LocalDateTime now = LocalDateTime.now(DateUtils.SENEGAL_ZONE);
@@ -274,8 +282,8 @@ public class BookingServiceImpl implements BookingService {
                         .multiply(BigDecimal.valueOf(booking.getNumberOfSeats()))
                         .multiply(BigDecimal.valueOf(cancellationProperties.refundPercent()))
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-            } else {
-                refund = booking.getTotalAmount();
+            } else if (canceller != Canceller.PASSENGER) {
+                refund = tripPaidInCash ? booking.getReservationFee() : booking.getTotalAmount();
             }
         }
 

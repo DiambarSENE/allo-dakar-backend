@@ -53,7 +53,8 @@ public class TripServiceImpl implements TripService {
     private static final Logger log = LoggerFactory.getLogger(TripServiceImpl.class);
 
     /** Moyens proposés quand le conducteur n'en choisit pas (anciennes versions de l'application). */
-    private static final Set<PaymentMethod> DEFAULT_PAYMENT_METHODS =
+    /** Paiement mobile : un conducteur qui accepte Wave ou Orange Money accepte les deux. */
+    private static final Set<PaymentMethod> MOBILE_MONEY_METHODS =
             EnumSet.of(PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY);
 
     private final TripRepository tripRepository;
@@ -134,11 +135,12 @@ public class TripServiceImpl implements TripService {
 
     /**
      * Moyens de paiement choisis par le conducteur : espèces, Wave ou Orange Money, au moins un.
+     * Espèces : le passager paie en espèces. Wave ou Orange Money : le passager choisit entre les deux.
      * Absent (anciennes applications) : Wave et Orange Money, comme avant cette option.
      */
     private static Set<PaymentMethod> resolveAcceptedMethods(List<PaymentMethod> requested) {
         if (requested == null) {
-            return new LinkedHashSet<>(DEFAULT_PAYMENT_METHODS);
+            return new LinkedHashSet<>(MOBILE_MONEY_METHODS);
         }
         if (requested.isEmpty()) {
             throw new BadRequestException("Choisissez au moins un moyen de paiement : espèces, Wave ou Orange Money");
@@ -149,7 +151,11 @@ public class TripServiceImpl implements TripService {
                         + " (choisissez parmi espèces, Wave et Orange Money)");
             }
         }
-        return new LinkedHashSet<>(requested);
+        Set<PaymentMethod> methods = new LinkedHashSet<>(requested);
+        if (methods.stream().anyMatch(MOBILE_MONEY_METHODS::contains)) {
+            methods.addAll(MOBILE_MONEY_METHODS);
+        }
+        return methods;
     }
 
     @Override

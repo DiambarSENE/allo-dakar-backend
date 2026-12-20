@@ -32,6 +32,7 @@ import sn.diafoune.allo_dakar.services.payment.PaymentProvider;
 import sn.diafoune.allo_dakar.web.dtos.payment.CreatePaymentRequest;
 import sn.diafoune.allo_dakar.web.dtos.payment.PaymentResponse;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,24 +76,36 @@ public class PaymentServiceImpl implements PaymentService {
             throw new BusinessException(ErrorCode.PAYMENT_FAILED_ERROR,
                     "Le conducteur n'accepte pas ce moyen de paiement pour ce trajet");
         }
-        if (request.paymentMethod() == PaymentMethod.CASH) {
+        boolean cash = request.paymentMethod() == PaymentMethod.CASH;
+        BigDecimal fee = booking.getReservationFee() == null ? BigDecimal.ZERO : booking.getReservationFee();
+        if (cash && fee.signum() <= 0) {
+            // Aucun frais à encaisser (anciennes réservations) : rien n'est payé en ligne.
             return initiateCash(user, booking);
         }
+
+        // Espèces : seuls les frais sont payés en ligne, avec le moyen choisi pour eux ; le trajet est réglé
+        // au conducteur. Wave / Orange Money / carte : l'intégralité (trajet + frais) est payée en ligne.
+        PaymentMethod chargedMethod = cash ? request.feePaymentMethod() : request.paymentMethod();
+        if (cash && (chargedMethod == null || !ONLINE_METHODS.contains(chargedMethod))) {
+            throw new BusinessException(ErrorCode.PAYMENT_FAILED_ERROR,
+                    "Choisissez Wave ou Orange Money pour payer les frais de réservation");
+        }
+        booking.setPaymentMethod(request.paymentMethod());
 
         Payment payment = Payment.builder()
                 .paymentReference(ReferenceGenerator.paymentReference())
                 .booking(booking)
                 .user(user)
-                .amount(booking.getTotalAmount())
-                .paymentMethod(request.paymentMethod())
+                .amount(cash ? fee : booking.getTotalAmount())
+                .paymentMethod(chargedMethod)
                 .status(PaymentStatus.PROCESSING)
                 .build();
 
         PaymentProvider provider = providers.stream()
-                .filter(p -> p.supports(request.paymentMethod()))
+                .filter(p -> p.supports(chargedMethod))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_FAILED_ERROR,
-                        "Aucun fournisseur de paiement disponible pour " + request.paymentMethod()));
+                        "Aucun fournisseur de paiement disponible pour " + chargedMethod));
 
         if (!provider.isAvailable()) {
             throw new BusinessException(ErrorCode.PAYMENT_FAILED_ERROR,
@@ -121,9 +134,11 @@ public class PaymentServiceImpl implements PaymentService {
 
     /**
      * Paiement en espèces : le passager règle le conducteur en main propre. La réservation est confirmée
-     * tout de suite ; le paiement reste PENDING (rien n'est encaissé en ligne).
+     * tout de suite ; le paiement reste PENDING (rien n'est encaissé en ligne). Utilisé seulement quand
+     * la réservation n'a pas de frais : sinon les frais sont payés en ligne (voir initiate).
      */
     private PaymentResponse initiateCash(User user, Booking booking) {
+        booking.setPaymentMethod(PaymentMethod.CASH);
         Payment payment = Payment.builder()
                 .paymentReference(ReferenceGenerator.paymentReference())
                 .booking(booking)
@@ -147,12 +162,16 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ForbiddenException("Cette réservation n'appartient pas à cet utilisateur");
         }
         Trip trip = booking.getTrip();
+        List<PaymentMethod> online = availableMethods();
         List<PaymentMethod> methods = new ArrayList<>();
+        // Espèces : proposé seulement si les frais de réservation éventuels peuvent être payés en ligne.
+        boolean feeDue = booking.getReservationFee() != null && booking.getReservationFee().signum() > 0;
         if (trip != null && trip.getAcceptedPaymentMethods() != null
-                && trip.getAcceptedPaymentMethods().contains(PaymentMethod.CASH)) {
+                && trip.getAcceptedPaymentMethods().contains(PaymentMethod.CASH)
+                && (!feeDue || !online.isEmpty())) {
             methods.add(PaymentMethod.CASH);
         }
-        for (PaymentMethod method : availableMethods()) {
+        for (PaymentMethod method : online) {
             if (trip == null || trip.acceptsPaymentMethod(method)) {
                 methods.add(method);
             }
@@ -161,11 +180,11 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private static final java.util.Set<PaymentMethod> ONLINE_METHODS =
-            java.util.EnumSet.of(PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY, PaymentMethod.CARD);
+            java.util.EnumSet.of(PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY);
 
     @Override
     public List<PaymentMethod> availableMethods() {
-        // Décision produit : seuls Wave, Orange Money et la carte bancaire sont proposés aux passagers.
+        // Décision produit : seuls Wave et Orange Money sont proposés en ligne (pas de carte bancaire).
         return Arrays.stream(PaymentMethod.values())
                 .filter(ONLINE_METHODS::contains)
                 .filter(method -> providers.stream().anyMatch(p -> p.supports(method) && p.isAvailable()))
