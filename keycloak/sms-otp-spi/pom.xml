@@ -46,4 +46,32 @@
     <build>
         <finalName>keycloak-sms-otp</finalName>
     </build>
+
+    <profiles>
+        <!-- Embarque le thème « allo-dakar » dans le jar quand le dossier ../themes est présent (build local) :
+             un seul fichier à copier dans keycloak/providers. Inactif dans l'image Docker, qui ne voit que ce dossier
+             (le thème y est monté en volume par docker-compose.yml). -->
+        <profile>
+            <id>with-theme</id>
+            <activation>
+                <file>
+                    <exists>${basedir}/../themes/allo-dakar/login/theme.properties</exists>
+                </file>
+            </activation>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                    </resource>
+                    <resource>
+                        <directory>src/theme-meta</directory>
+                    </resource>
+                    <resource>
+                        <directory>../themes/allo-dakar</directory>
+                        <targetPath>theme/allo-dakar</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+    </profiles>
 </project>

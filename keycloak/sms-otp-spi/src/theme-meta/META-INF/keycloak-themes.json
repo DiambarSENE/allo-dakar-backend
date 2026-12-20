@@ -1,0 +1,5 @@
+{
+  "themes": [
+    { "name": "allo-dakar", "types": ["login"] }
+  ]
+}

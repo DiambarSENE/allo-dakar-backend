@@ -48,7 +48,7 @@ Une correspondance partielle peut aussi renvoyer plus de résultats qu'avant («
 `keycloak/realm-export.json` :
 - ajout de `sn.allodakar.app://callback` aux `redirectUris` du client `allo-dakar-frontend` ;
 - ajout de la même URI aux « post logout redirect URIs » (séparateur `##`) ;
-- interface en français par défaut (`defaultLocale: fr`, `supportedLocales: fr, en`).
+- interface uniquement en français (`defaultLocale: fr`, `supportedLocales: fr`, `locales=fr` dans le thème) : la langue du navigateur est ignorée.
 
 Ne s'applique qu'à un realm créé depuis cet export. Pour un realm existant, faire le même
 réglage dans la console Keycloak.
