@@ -45,6 +45,11 @@ app:
     # Annulation par le passager : possible jusqu'à N heures avant le départ, avec remboursement de X % du prix du trajet (hors frais de réservation).
     window-hours: ${CANCELLATION_WINDOW_HOURS:24}
     refund-percent: ${CANCELLATION_REFUND_PERCENT:50}
+  booking-expiry:
+    # Réservation non payée : passée à EXPIRED et places libérées après N minutes (un paiement en cours la garde en vie).
+    enabled: ${BOOKING_EXPIRY_ENABLED:true}
+    pending-minutes: ${BOOKING_EXPIRY_MINUTES:15}
+    check-interval-ms: ${BOOKING_EXPIRY_CHECK_MS:60000}
   payments:
     # DANGER : le fournisseur « mock » valide n'importe quel paiement sans argent réel. Développement uniquement.
     mock:

@@ -3,6 +3,7 @@ package sn.diafoune.allo_dakar.repositories;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import sn.diafoune.allo_dakar.entities.Booking;
@@ -39,6 +40,40 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     java.util.List<Booking> findActivePassengersByTripId(
             @Param("tripId") UUID tripId,
             @Param("statuses") Collection<BookingStatus> statuses);
+
+    /**
+     * Réservations en attente de paiement créées avant {@code cutoff}, sans paiement en ligne démarré
+     * depuis {@code cutoff} (le passager est peut-être en train de payer). Les plus anciennes d'abord.
+     */
+    @Query("""
+            select b.id
+            from Booking b
+            where b.status = sn.diafoune.allo_dakar.entities.enums.BookingStatus.PENDING
+              and b.bookedAt < :cutoff
+              and not exists (
+                  select 1 from Payment p
+                  where p.booking = b
+                    and p.status = sn.diafoune.allo_dakar.entities.enums.PaymentStatus.PROCESSING
+                    and p.createdAt >= :cutoff)
+            order by b.bookedAt asc
+            """)
+    java.util.List<UUID> findExpirablePendingIds(@Param("cutoff") java.time.Instant cutoff, Pageable pageable);
+
+    /**
+     * Passe PENDING → EXPIRED, mais seulement si la réservation est toujours PENDING (mise à jour
+     * atomique : un paiement qui la confirme au même instant l'emporte). Renvoie 1 si elle a expiré, 0 sinon.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Booking b
+            set b.status = sn.diafoune.allo_dakar.entities.enums.BookingStatus.EXPIRED,
+                b.cancelledAt = :now,
+                b.cancellationReason = :reason,
+                b.updatedAt = :now
+            where b.id = :id
+              and b.status = sn.diafoune.allo_dakar.entities.enums.BookingStatus.PENDING
+            """)
+    int markExpired(@Param("id") UUID id, @Param("now") java.time.Instant now, @Param("reason") String reason);
 
     /** Remboursements encore à verser (annulations de réservations payées). */
     Page<Booking> findByRefundAmountGreaterThanAndRefundedAtIsNull(java.math.BigDecimal amount, Pageable pageable);
