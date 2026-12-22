@@ -19,6 +19,19 @@ remplace le formulaire d'inscription standard par 4 écrans :
 Le compte n'est créé qu'à la fin, avec le numéro déjà vérifié. Son nom d'utilisateur est le numéro sans « + »
 (ex. `221771234567`) : on se connecte avec son téléphone (ou son e-mail s'il en a donné un).
 
+### Appliquer d'un coup sur un realm existant (script)
+
+`--import-realm` ne lit `realm-export.json` qu'à la **création** du realm : un realm déjà créé ne reçoit ni le nom
+« AndeTukki » ni l'inscription progressive. Le script `keycloak/setup-registration.ps1` applique les étapes 1 à 5
+ci-dessous par l'API d'administration, **sans rien supprimer** (comptes conservés) et sans risque si on le relance :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File keycloak\setup-registration.ps1
+```
+
+Il demande l'identifiant et le mot de passe admin de Keycloak (jamais enregistrés). Les clés reCAPTCHA restent à régler
+à part (variables du conteneur). Les étapes manuelles ci-dessous servent de référence ou de secours.
+
 ### Mise en place (console, realm *allo-dakar*)
 
 1. Construire Keycloak avec l'extension (étape 1 ci-dessous) ; *Login theme* = `allo-dakar`.
