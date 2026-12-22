@@ -51,7 +51,7 @@ public class StaffCountersController {
                 ? disputeRepository.countByStatusIn(EnumSet.of(DisputeStatus.OPEN, DisputeStatus.UNDER_REVIEW)) : null;
         Long messages = support ? supportMessageRepository.countUsersAwaitingReply() + supportMessageRepository.countGuestsToCall() : null;
 
-        Long refunds = admin
+        Long refunds = support
                 ? bookingRepository.countByRefundAmountGreaterThanAndRefundedAtIsNull(java.math.BigDecimal.ZERO) : null;
 
         return ApiResponse.of("Compteurs récupérés", new StaffCountersResponse(reports, verifications, disputes, messages, refunds));

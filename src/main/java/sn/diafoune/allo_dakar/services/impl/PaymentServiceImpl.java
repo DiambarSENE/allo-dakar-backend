@@ -215,6 +215,35 @@ public class PaymentServiceImpl implements PaymentService {
                         () -> log.warn("PAYMENT_WEBHOOK_UNKNOWN providerToken inconnu"));
     }
 
+    /**
+     * Un paiement réussi est arrivé pour une réservation qui n'est plus en attente (expirée, annulée,
+     * déjà payée) : le passager a payé pour rien. On l'ajoute aux remboursements à verser (page
+     * « Remboursements » et son compteur), on prévient l'équipe (admin et service client) et le passager.
+     * Seul un administrateur envoie l'argent.
+     */
+    private void flagOrphanPayment(Payment payment, Booking booking) {
+        BigDecimal amount = payment.getAmount();
+        boolean alreadyRefunded = booking.getRefundedAt() != null;
+        if (!alreadyRefunded) {
+            BigDecimal pending = booking.getRefundAmount() == null ? BigDecimal.ZERO : booking.getRefundAmount();
+            booking.setRefundAmount(pending.add(amount));
+            if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.COMPLETED) {
+                booking.setPaymentStatus(PaymentStatus.REFUNDED);
+            }
+            bookingRepository.save(booking);
+        }
+        String where = alreadyRefunded
+                ? " Un remboursement avait déjà été versé pour cette réservation : à traiter à la main."
+                : " Elle figure dans la liste des remboursements à verser (un administrateur envoie l'argent).";
+        notificationService.notifyStaff(NotificationType.REFUND_DUE, "Remboursement à verser",
+                "Paiement de " + amount.toPlainString() + " FCFA (" + payment.getPaymentReference() + ") reçu pour la réservation "
+                        + booking.getBookingReference() + " alors qu'elle était " + booking.getStatus() + "." + where);
+        notificationService.notify(booking.getPassenger(), NotificationType.BOOKING_CANCELLED,
+                "Paiement à rembourser",
+                "Votre paiement de " + amount.toPlainString() + " FCFA pour la réservation " + booking.getBookingReference()
+                        + " est arrivé alors qu'elle n'était plus valable. Il vous sera remboursé.");
+    }
+
     /** Idempotent : un webhook rejoué (les fournisseurs réessaient) ne refait rien. */
     private void applyProviderResult(Payment payment, boolean success, String reason) {
         if (payment.getStatus() == PaymentStatus.SUCCESS) {
@@ -229,9 +258,10 @@ public class PaymentServiceImpl implements PaymentService {
             if (booking.getStatus() == BookingStatus.PENDING) {
                 bookingService.confirmAfterPayment(booking.getId());
             } else {
-                // Argent reçu mais réservation plus en attente (annulée/expirée) : à traiter à la main.
+                // Argent reçu mais réservation plus en attente (annulée/expirée) : à rembourser.
                 log.warn("PAYMENT_ORPHAN paymentId={} bookingId={} bookingStatus={}",
                         payment.getId(), booking.getId(), booking.getStatus());
+                flagOrphanPayment(payment, booking);
             }
         } else {
             payment.setStatus(PaymentStatus.FAILED);

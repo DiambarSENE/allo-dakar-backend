@@ -14,6 +14,9 @@ public interface NotificationService {
 
     void notify(User recipient, NotificationType type, String title, String message);
 
+    /** Envoie la même notification à chaque administrateur et agent du service client actifs (alertes à traiter). */
+    void notifyStaff(NotificationType type, String title, String message);
+
     Page<sn.diafoune.allo_dakar.entities.Notification> listMine(java.util.UUID userId, Pageable pageable);
 
     void markRead(java.util.UUID notificationId, java.util.UUID userId);

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sn.diafoune.allo_dakar.commons.utils.PaginationUtils;
 import sn.diafoune.allo_dakar.commons.utils.SecurityUtils;
+import sn.diafoune.allo_dakar.services.impl.RefundQueryService;
 import sn.diafoune.allo_dakar.services.interfaces.AdminService;
 import sn.diafoune.allo_dakar.services.interfaces.BookingService;
 import sn.diafoune.allo_dakar.services.interfaces.DisputeService;
@@ -21,6 +22,7 @@ import sn.diafoune.allo_dakar.web.dtos.booking.CancelBookingRequest;
 import sn.diafoune.allo_dakar.web.dtos.common.ApiResponse;
 import sn.diafoune.allo_dakar.web.dtos.common.PagedResponse;
 import sn.diafoune.allo_dakar.web.dtos.dispute.DisputeResponse;
+import sn.diafoune.allo_dakar.web.dtos.refund.RefundResponse;
 import sn.diafoune.allo_dakar.web.dtos.trip.TripResponse;
 import sn.diafoune.allo_dakar.web.dtos.user.UserResponse;
 
@@ -46,6 +48,7 @@ public class CustomerServiceController {
     private final BookingService bookingService;
     private final AdminService adminService;
     private final DisputeService disputeService;
+    private final RefundQueryService refundQueryService;
 
     @GetMapping("/users")
     public PagedResponse<UserResponse> searchUsers(@RequestParam(required = false) String search,
@@ -86,6 +89,18 @@ public class CustomerServiceController {
                                                       @RequestParam(required = false) Integer size) {
         return PagedResponse.of("Litiges récupérés",
                 disputeService.listAll(PaginationUtils.of(page, size, null, null)));
+    }
+
+    /**
+     * Remboursements dus aux passagers : consultation seulement (pour renseigner un passager ou le
+     * rappeler). Envoyer l'argent et le marquer comme remboursé reste réservé à ADMIN (AdminRefundController).
+     */
+    @GetMapping("/refunds")
+    public PagedResponse<RefundResponse> refunds(@RequestParam(defaultValue = "false") boolean done,
+                                                   @RequestParam(required = false) Integer page,
+                                                   @RequestParam(required = false) Integer size) {
+        return PagedResponse.of("Remboursements récupérés",
+                refundQueryService.list(done, PaginationUtils.of(page, size, "cancelledAt", "desc")));
     }
 
     @GetMapping("/disputes/{id}")

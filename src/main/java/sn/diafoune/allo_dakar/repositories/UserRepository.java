@@ -29,6 +29,16 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             """)
     long countActiveByRole(@org.springframework.data.repository.query.Param("role") sn.diafoune.allo_dakar.entities.enums.RoleType role);
 
+    /** Comptes actifs portant l'un des rôles demandés (ex. l'équipe à alerter), sans doublon. */
+    @org.springframework.data.jpa.repository.Query("""
+            select distinct u
+            from User u
+            join u.roles r
+            where r.name in :roles
+              and u.status = sn.diafoune.allo_dakar.entities.enums.UserStatus.ACTIVE
+            """)
+    java.util.List<User> findActiveByRoles(@org.springframework.data.repository.query.Param("roles") java.util.Collection<sn.diafoune.allo_dakar.entities.enums.RoleType> roles);
+
     /** Utilisé pour retrouver le compte local à partir du "sub" d'un token Keycloak si besoin. */
     java.util.Optional<User> findByKeycloakId(String keycloakId);
 

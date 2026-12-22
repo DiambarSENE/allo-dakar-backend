@@ -1,6 +1,7 @@
 package sn.diafoune.allo_dakar.services.impl;
 
 import lombok.RequiredArgsConstructor;
+import java.util.List;
 import java.util.Set;
 import java.util.EnumSet;
 import sn.diafoune.allo_dakar.services.sms.SmsNotificationService;
@@ -13,6 +14,8 @@ import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.NotificationChannel;
 import sn.diafoune.allo_dakar.entities.enums.NotificationStatus;
 import sn.diafoune.allo_dakar.entities.enums.NotificationType;
+import sn.diafoune.allo_dakar.entities.enums.RoleType;
+import sn.diafoune.allo_dakar.repositories.UserRepository;
 import sn.diafoune.allo_dakar.exceptions.ForbiddenException;
 import sn.diafoune.allo_dakar.exceptions.ResourceNotFoundException;
 import sn.diafoune.allo_dakar.repositories.NotificationRepository;
@@ -38,6 +41,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final SmsNotificationService smsNotificationService;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
@@ -55,6 +59,14 @@ public class NotificationServiceImpl implements NotificationService {
 
         if (SMS_TYPES.contains(type)) {
             smsNotificationService.send(recipient, "AndeTukki : " + message);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void notifyStaff(NotificationType type, String title, String message) {
+        for (User member : userRepository.findActiveByRoles(List.of(RoleType.ADMIN, RoleType.CUSTOMER_SERVICE))) {
+            notify(member, type, title, message);
         }
     }
 

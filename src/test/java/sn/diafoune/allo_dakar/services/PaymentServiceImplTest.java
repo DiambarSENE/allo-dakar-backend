@@ -11,6 +11,7 @@ import sn.diafoune.allo_dakar.entities.Payment;
 import sn.diafoune.allo_dakar.entities.Trip;
 import sn.diafoune.allo_dakar.entities.User;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
+import sn.diafoune.allo_dakar.entities.enums.NotificationType;
 import sn.diafoune.allo_dakar.entities.enums.PaymentMethod;
 import sn.diafoune.allo_dakar.entities.enums.PaymentStatus;
 import sn.diafoune.allo_dakar.exceptions.BusinessException;
@@ -35,6 +36,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -243,6 +246,45 @@ class PaymentServiceImplTest {
                 .initiate(userId, new CreatePaymentRequest(booking.getId(), PaymentMethod.CASH)))
                 .isInstanceOf(BusinessException.class);
         verify(bookingService, never()).confirmCashBooking(any());
+    }
+
+    // ---- Paiement arrivé après l'expiration de la réservation
+
+    private Payment paiementEnRetard() {
+        booking.setBookingReference("BK-1");
+        return Payment.builder().booking(booking).user(user).amount(BigDecimal.valueOf(500))
+                .paymentMethod(PaymentMethod.WAVE).status(PaymentStatus.PROCESSING)
+                .paymentReference("PAY-1").transactionId("TX1").build();
+    }
+
+    @Test
+    void unPaiementApresExpirationEstAjouteAuxRemboursementsEtLEquipeEstPrevenue() {
+        booking.setStatus(BookingStatus.EXPIRED);
+        Payment late = paiementEnRetard();
+        when(paymentRepository.findByTransactionId("TX1")).thenReturn(Optional.of(late));
+
+        serviceAvec(providerQuiNeDoitPasEtreAppele()).completeByTransactionId("TX1", true, null, null);
+
+        verify(bookingService, never()).confirmAfterPayment(any());
+        assertThat(late.getStatus()).isEqualTo(PaymentStatus.SUCCESS);
+        assertThat(booking.getRefundAmount()).isEqualByComparingTo("500");
+        assertThat(booking.getPaymentStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        verify(notificationService).notifyStaff(eq(NotificationType.REFUND_DUE), anyString(), anyString());
+        verify(notificationService).notify(eq(user), eq(NotificationType.BOOKING_CANCELLED), anyString(), anyString());
+    }
+
+    @Test
+    void siUnRemboursementEstDejaVerseOnNeToucheQueLAlerte() {
+        booking.setStatus(BookingStatus.EXPIRED);
+        booking.setRefundAmount(BigDecimal.valueOf(1000));
+        booking.setRefundedAt(Instant.now());
+        Payment late = paiementEnRetard();
+        when(paymentRepository.findByTransactionId("TX1")).thenReturn(Optional.of(late));
+
+        serviceAvec(providerQuiNeDoitPasEtreAppele()).completeByTransactionId("TX1", true, null, null);
+
+        assertThat(booking.getRefundAmount()).isEqualByComparingTo("1000");
+        verify(notificationService).notifyStaff(eq(NotificationType.REFUND_DUE), anyString(), anyString());
     }
 
     @Test
