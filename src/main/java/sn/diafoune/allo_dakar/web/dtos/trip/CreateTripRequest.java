@@ -16,11 +16,11 @@ import java.util.UUID;
 public record CreateTripRequest(
         @NotNull UUID vehicleId,
         @NotBlank String departureCity,
-        String departureAddress,
+        @NotBlank(message = "L'adresse de départ est obligatoire") String departureAddress,
         Double departureLatitude,
         Double departureLongitude,
         @NotBlank String destinationCity,
-        String destinationAddress,
+        @NotBlank(message = "L'adresse d'arrivée est obligatoire") String destinationAddress,
         Double destinationLatitude,
         Double destinationLongitude,
         @NotNull @Future LocalDate departureDate,
