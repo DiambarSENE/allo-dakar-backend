@@ -116,6 +116,19 @@ public class TripServiceImpl implements TripService {
                     "Ce trajet ne peut plus être modifié dans son état actuel");
         }
 
+        // Des passagers ont déjà réservé (et parfois payé) selon ces conditions : on ne les change plus.
+        // Les valeurs identiques sont tolérées (l'application renvoie tous les champs à chaque enregistrement).
+        Set<PaymentMethod> requestedMethods = request.acceptedPaymentMethods() == null
+                ? null : resolveAcceptedMethods(request.acceptedPaymentMethods());
+        if (changesBookedConditions(trip, request, requestedMethods)
+                && bookingRepository.existsByTripIdAndStatusIn(tripId,
+                        EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED))) {
+            throw new BusinessException(ErrorCode.TRIP_NOT_PUBLISHABLE,
+                    "Des passagers ont déjà réservé ce trajet : vous ne pouvez plus changer la date, l'heure, "
+                            + "les adresses, le prix ni le moyen de paiement. Modifiez seulement la description et "
+                            + "les consignes, ou annulez le trajet puis publiez-en un nouveau.");
+        }
+
         if (request.departureAddress() != null) trip.setDepartureAddress(request.departureAddress());
         if (request.destinationAddress() != null) trip.setDestinationAddress(request.destinationAddress());
         if (request.departureDate() != null) trip.setDepartureDate(request.departureDate());
@@ -124,13 +137,29 @@ public class TripServiceImpl implements TripService {
         if (request.pricePerSeat() != null) trip.setPricePerSeat(request.pricePerSeat());
         if (request.description() != null) trip.setDescription(request.description());
         if (request.rules() != null) trip.setRules(request.rules());
-        if (request.acceptedPaymentMethods() != null) {
-            Set<PaymentMethod> methods = resolveAcceptedMethods(request.acceptedPaymentMethods());
+        if (requestedMethods != null) {
             trip.getAcceptedPaymentMethods().clear();
-            trip.getAcceptedPaymentMethods().addAll(methods);
+            trip.getAcceptedPaymentMethods().addAll(requestedMethods);
         }
 
         return tripMapper.toResponse(tripRepository.save(trip));
+    }
+
+    /** Vrai si la demande change la date, l'heure, un lieu, le prix ou les moyens de paiement du trajet. */
+    private static boolean changesBookedConditions(Trip trip, UpdateTripRequest r, Set<PaymentMethod> methods) {
+        return differs(r.departureAddress(), trip.getDepartureAddress())
+                || differs(r.destinationAddress(), trip.getDestinationAddress())
+                || differs(r.meetingPoint(), trip.getMeetingPoint())
+                || (r.departureDate() != null && !r.departureDate().equals(trip.getDepartureDate()))
+                || (r.departureTime() != null && !r.departureTime().equals(trip.getDepartureTime()))
+                || (r.pricePerSeat() != null && (trip.getPricePerSeat() == null
+                        || r.pricePerSeat().compareTo(trip.getPricePerSeat()) != 0))
+                || (methods != null && !methods.equals(trip.getAcceptedPaymentMethods()));
+    }
+
+    private static boolean differs(String requested, String current) {
+        if (requested == null) return false;
+        return !requested.trim().equals(current == null ? "" : current.trim());
     }
 
     /**

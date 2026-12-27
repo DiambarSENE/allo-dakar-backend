@@ -34,7 +34,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -179,5 +181,55 @@ class TripServiceImplTest {
 
         assertThatThrownBy(() -> buildService(false).create(driverUserId, createRequest(List.of(PaymentMethod.CARD))))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    // ---- Modification d'un trajet déjà réservé
+
+    private sn.diafoune.allo_dakar.web.dtos.trip.UpdateTripRequest updateRequest(BigDecimal price, String description) {
+        return new sn.diafoune.allo_dakar.web.dtos.trip.UpdateTripRequest(null, null, null, null, null, price, description, null, null);
+    }
+
+    @Test
+    void refuseLeChangementDePrixSiDesPassagersOntReserve() {
+        setUpCommon();
+        draftTrip.setStatus(TripStatus.PUBLISHED);
+        when(bookingRepository.existsByTripIdAndStatusIn(eq(draftTrip.getId()), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> buildService(false)
+                .update(driverUserId, draftTrip.getId(), updateRequest(BigDecimal.valueOf(20), null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("déjà réservé");
+    }
+
+    @Test
+    void autoriseLaDescriptionSiDesPassagersOntReserve() {
+        setUpCommon();
+        draftTrip.setStatus(TripStatus.PUBLISHED);
+
+        assertThatCode(() -> buildService(false)
+                .update(driverUserId, draftTrip.getId(), updateRequest(null, "Climatisation, 1 bagage par personne")))
+                .doesNotThrowAnyException();
+        verify(bookingRepository, never()).existsByTripIdAndStatusIn(any(), any());
+    }
+
+    @Test
+    void tolereUnPrixIdentiqueMemeAvecDesReservations() {
+        setUpCommon();
+        draftTrip.setStatus(TripStatus.PUBLISHED);
+
+        assertThatCode(() -> buildService(false)
+                .update(driverUserId, draftTrip.getId(), updateRequest(new BigDecimal("10.00"), null)))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void autoriseLeChangementDePrixSansReservation() {
+        setUpCommon();
+        draftTrip.setStatus(TripStatus.PUBLISHED);
+        when(bookingRepository.existsByTripIdAndStatusIn(eq(draftTrip.getId()), any())).thenReturn(false);
+
+        buildService(false).update(driverUserId, draftTrip.getId(), updateRequest(BigDecimal.valueOf(20), null));
+
+        assertThat(draftTrip.getPricePerSeat()).isEqualByComparingTo("20");
     }
 }

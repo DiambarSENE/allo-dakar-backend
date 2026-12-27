@@ -24,6 +24,9 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     boolean existsByTripIdAndPassengerIdAndStatusIn(UUID tripId, UUID passengerId, Collection<BookingStatus> statuses);
 
+    /** Vrai si au moins un passager a une réservation dans l'un de ces statuts sur ce trajet. */
+    boolean existsByTripIdAndStatusIn(UUID tripId, Collection<BookingStatus> statuses);
+
     /**
      * Réservations d'un trajet avec le passager chargé dans la même requête.
      * Les réservations annulées/rejetées/expirées ne représentent plus des passagers
