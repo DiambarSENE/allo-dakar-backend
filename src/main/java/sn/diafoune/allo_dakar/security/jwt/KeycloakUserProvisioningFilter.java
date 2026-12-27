@@ -71,6 +71,15 @@ public class KeycloakUserProvisioningFilter extends OncePerRequestFilter {
         if (authentication instanceof JwtAuthenticationToken jwtAuth) {
             User user = ensureUserExists(jwtAuth.getToken());
 
+            if (user.getAnonymizedAt() != null) {
+                // Compte supprimé : un jeton encore valide ne doit ni recréer de profil ni restaurer de données.
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json");
+                response.getWriter().write(
+                        "{\"status\":403,\"error\":\"FORBIDDEN\",\"code\":\"ACCOUNT_DELETED\",\"message\":\"Ce compte a été supprimé\"}");
+                return;
+            }
+
             if (user.getStatus() == UserStatus.SUSPENDED || user.getStatus() == UserStatus.BANNED) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 response.setContentType("application/json");
@@ -90,6 +99,9 @@ public class KeycloakUserProvisioningFilter extends OncePerRequestFilter {
         String keycloakId = jwt.getSubject();
         User user = userRepository.findByKeycloakId(keycloakId)
                 .orElseGet(() -> provision(jwt, keycloakId));
+        if (user.getAnonymizedAt() != null) {
+            return user; // compte supprimé : on ne resynchronise ni rôles ni téléphone depuis le jeton
+        }
         syncRolesIfNeeded(user, jwt);
         syncPhoneVerification(user, jwt);
         return user;

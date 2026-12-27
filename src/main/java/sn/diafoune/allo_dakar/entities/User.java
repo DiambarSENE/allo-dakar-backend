@@ -113,6 +113,9 @@ public class User extends BaseEntity {
 
     private Instant lastLoginAt;
 
+    /** Renseignée quand le titulaire a demandé la suppression de son compte : les données personnelles sont alors effacées. */
+    private Instant anonymizedAt;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",

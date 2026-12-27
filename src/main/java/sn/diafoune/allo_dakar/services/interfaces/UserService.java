@@ -25,6 +25,12 @@ public interface UserService {
      */
     void deactivateMe(UUID userId);
 
+    /**
+     * Supprime mon compte : les données personnelles sont effacées ou anonymisées, le compte Keycloak est
+     * supprimé. Irréversible. Les réservations et paiements restent, sans nom lisible, pour la comptabilité.
+     */
+    void deleteMe(UUID userId);
+
     void activate(UUID userId, UUID actingAdminId);
 
     UserResponse uploadPhoto(UUID userId, org.springframework.web.multipart.MultipartFile file);

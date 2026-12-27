@@ -65,6 +65,29 @@ public class KeycloakAdminClient {
     }
 
     /**
+     * Supprime définitivement le compte Keycloak (nom, e-mail, téléphone, mot de passe). Un compte déjà
+     * absent (404) est considéré comme supprimé.
+     */
+    public void deleteUser(String keycloakUserId) {
+        if (keycloakUserId == null) {
+            return;
+        }
+        String adminToken = fetchAdminToken();
+        try {
+            restClient.delete()
+                    .uri(base() + "/admin/realms/{realm}/users/{id}", properties.realm(), keycloakUserId)
+                    .headers(h -> h.setBearerAuth(adminToken))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound ex) {
+            log.info("Compte Keycloak {} déjà supprimé", keycloakUserId);
+        } catch (RestClientResponseException ex) {
+            log.error("Échec de suppression du compte Keycloak {} : {}", keycloakUserId, ex.getMessage());
+            throw new KeycloakIntegrationException("Impossible de supprimer le compte dans Keycloak");
+        }
+    }
+
+    /**
      * Aligne les rôles de REALM d'un compte Keycloak sur {@code desired}, en ne touchant qu'aux
      * rôles {@code managed} (les rôles techniques comme offline_access/uma_authorization restent
      * intacts). Keycloak est la source de vérité des rôles : le backend resynchronise ses rôles

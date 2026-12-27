@@ -86,6 +86,9 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     /** Le passager a-t-il encore des réservations dans l'un de ces statuts ? */
     boolean existsByPassengerIdAndStatusIn(UUID passengerId, Collection<BookingStatus> statuses);
 
+    /** Un remboursement est dû à ce passager et n'est pas encore versé. */
+    boolean existsByPassengerIdAndRefundAmountGreaterThanAndRefundedAtIsNull(UUID passengerId, java.math.BigDecimal amount);
+
     /** Le conducteur (compte utilisateur) a-t-il encore des réservations dans l'un de ces statuts sur ses trajets ? */
     boolean existsByTripDriverUserIdAndStatusIn(UUID driverUserId, Collection<BookingStatus> statuses);
 }

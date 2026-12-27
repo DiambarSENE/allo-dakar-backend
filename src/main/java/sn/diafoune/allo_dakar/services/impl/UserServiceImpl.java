@@ -16,6 +16,10 @@ import sn.diafoune.allo_dakar.exceptions.BadRequestException;
 import sn.diafoune.allo_dakar.repositories.RoleRepository;
 import sn.diafoune.allo_dakar.repositories.BookingRepository;
 import sn.diafoune.allo_dakar.repositories.TripRepository;
+import sn.diafoune.allo_dakar.repositories.UserDeviceRepository;
+import sn.diafoune.allo_dakar.repositories.NotificationRepository;
+import sn.diafoune.allo_dakar.repositories.PhoneVerificationRepository;
+import sn.diafoune.allo_dakar.repositories.SupportMessageRepository;
 import sn.diafoune.allo_dakar.entities.enums.BookingStatus;
 import sn.diafoune.allo_dakar.entities.enums.TripStatus;
 import sn.diafoune.allo_dakar.entities.User;
@@ -47,6 +51,10 @@ public class UserServiceImpl implements UserService {
     private final RoleRepository roleRepository;
     private final BookingRepository bookingRepository;
     private final TripRepository tripRepository;
+    private final UserDeviceRepository userDeviceRepository;
+    private final NotificationRepository notificationRepository;
+    private final PhoneVerificationRepository phoneVerificationRepository;
+    private final SupportMessageRepository supportMessageRepository;
 
     @Override
     public User getEntityById(UUID id) {
@@ -191,6 +199,74 @@ public class UserServiceImpl implements UserService {
         // Empêche toute nouvelle connexion (le service client peut réactiver le compte).
         keycloakAdminClient.setEnabled(user.getKeycloakId(), false);
         audit(userId, userId, "USER_SELF_DEACTIVATED", null);
+    }
+
+    @Override
+    @Transactional
+    public void deleteMe(UUID userId) {
+        User user = getEntityById(userId);
+        if (user.getAnonymizedAt() != null) {
+            return; // déjà supprimé : la demande répétée est sans effet
+        }
+        boolean admin = user.getRoles().stream().anyMatch(r -> r.getName() == RoleType.ADMIN);
+        if (admin) {
+            throw new BadRequestException(
+                    "Un compte administrateur ne peut pas être supprimé ici : demandez à un autre administrateur.");
+        }
+        Set<BookingStatus> openBookings = Set.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+        Set<TripStatus> openTrips = Set.of(TripStatus.PUBLISHED, TripStatus.FULL, TripStatus.IN_PROGRESS);
+        if (bookingRepository.existsByPassengerIdAndStatusIn(userId, openBookings)
+                || bookingRepository.existsByTripDriverUserIdAndStatusIn(userId, openBookings)
+                || tripRepository.existsByDriverUserIdAndStatusIn(userId, openTrips)) {
+            throw new BadRequestException(
+                    "Vous avez encore des réservations ou des trajets en cours : annulez-les ou terminez-les avant de supprimer votre compte.");
+        }
+        if (bookingRepository.existsByPassengerIdAndRefundAmountGreaterThanAndRefundedAtIsNull(
+                userId, java.math.BigDecimal.ZERO)) {
+            throw new BadRequestException(
+                    "Un remboursement vous est encore dû : attendez qu'il soit versé avant de supprimer votre compte, ou contactez le service client.");
+        }
+
+        String keycloakId = user.getKeycloakId();
+        String suffix = userId.toString();
+        // clearPhoto vide le contexte de persistance : on efface la photo d'abord, puis on recharge le compte.
+        userRepository.clearPhoto(userId);
+        user = getEntityById(userId);
+        user.setFirstName("Compte");
+        user.setLastName("supprimé");
+        user.setEmail("supprime-" + suffix + "@anonyme.invalid");
+        user.setPhone(null);
+        user.setPhoneVerified(false);
+        user.setEmailVerified(false);
+        user.setDateOfBirth(null);
+        user.setProfilePicture(null);
+        user.setRegion(null);
+        user.setLastLoginAt(null);
+        user.setStatus(UserStatus.INACTIVE);
+        user.setEnabled(false);
+        user.setAnonymizedAt(Instant.now());
+        userRepository.save(user);
+
+        if (user.getPassengerProfile() != null) {
+            user.getPassengerProfile().setBio(null);
+            user.getPassengerProfile().setPreferences(null);
+        }
+        if (user.getDriverProfile() != null) {
+            // Documents (pièce d'identité, permis, carte grise, assurance) : effacés ; numéros remplacés.
+            user.getDriverProfile().getVerifications().clear();
+            user.getDriverProfile().setLicenseNumber("SUPPRIME-" + suffix);
+            user.getDriverProfile().getVehicles().forEach(vehicle ->
+                    vehicle.setRegistrationNumber("SUPPR-" + vehicle.getId().toString().substring(0, 8)));
+        }
+
+        userDeviceRepository.deleteByUserId(userId);
+        notificationRepository.deleteByRecipientId(userId);
+        phoneVerificationRepository.deleteByUserId(userId);
+        supportMessageRepository.clearPhoneNumbers(userId);
+        audit(userId, userId, "USER_SELF_DELETED", null);
+
+        // En dernier : si Keycloak refuse, la transaction est annulée et rien n'est effacé côté base.
+        keycloakAdminClient.deleteUser(keycloakId);
     }
 
     @Override

@@ -15,4 +15,6 @@ public interface UserDeviceRepository extends JpaRepository<UserDevice, UUID> {
 
     /** Tous les comptes vus sur une même installation de l'application. */
     List<UserDevice> findByInstallIdOrderByLastSeenAtDesc(String installId);
+
+    void deleteByUserId(UUID userId);
 }

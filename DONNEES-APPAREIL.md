@@ -38,3 +38,10 @@ Ces deux routes passent par `/api/v1/admin/**`, donc réservées au rôle ADMIN.
 - Fixer une durée de conservation (par exemple 12 mois après la dernière visite) et prévoir la purge.
 - Derrière un reverse proxy (Nginx), l'adresse IP enregistrée est celle du proxy tant que Tomcat n'est pas
   configuré pour lire `X-Forwarded-For` (`server.forward-headers-strategy=native`). À régler au déploiement.
+
+## Suppression du compte
+`DELETE /api/v1/users/me` (bouton « Supprimer mon compte » de l'appli) efface les lignes `user_devices` du
+compte, avec ses notifications, ses codes SMS, sa photo et ses documents de conducteur ; nom, e-mail, téléphone,
+date de naissance et région sont remplacés par des valeurs neutres (`users.anonymized_at` renseigné), le compte
+Keycloak est supprimé. Les réservations et paiements restent, sans nom lisible. Refusé tant qu'une réservation,
+un trajet ou un remboursement est en cours.

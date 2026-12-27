@@ -84,6 +84,13 @@ public class UserController {
         return ApiResponse.ok("Compte désactivé");
     }
 
+    /** Supprime mon compte et efface mes données personnelles (irréversible). Refusé s'il reste des réservations, trajets ou remboursements en cours. */
+    @org.springframework.web.bind.annotation.DeleteMapping("/me")
+    public ApiResponse<Void> deleteMe() {
+        userService.deleteMe(SecurityUtils.currentUserId());
+        return ApiResponse.ok("Compte supprimé");
+    }
+
     @PutMapping("/me")
     public ApiResponse<UserResponse> updateMe(@Valid @RequestBody UpdateUserRequest request) {
         return ApiResponse.of("Profil mis à jour", userService.updateMe(SecurityUtils.currentUserId(), request));

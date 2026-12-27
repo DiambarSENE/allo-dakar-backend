@@ -13,6 +13,11 @@ public interface SupportMessageRepository extends JpaRepository<SupportMessage, 
     Page<SupportMessage> findByUserIdOrderByCreatedAtAsc(UUID userId, Pageable pageable);
     Page<SupportMessage> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    /** Suppression de compte : le numéro de téléphone joint aux messages du titulaire est effacé. */
+    @Modifying
+    @Query("update SupportMessage m set m.phoneNumber = null where m.user.id = :userId")
+    int clearPhoneNumbers(@Param("userId") UUID userId);
+
     /**
      * Utilisateurs connectés dont le dernier message n'a pas encore reçu de réponse du service client.
      * Les visiteurs sans compte sont exclus : ils n'ont pas de fil de discussion et se rappellent par téléphone.
